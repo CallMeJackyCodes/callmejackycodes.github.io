@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self'; font-src 'self'; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jerry's Dorm | 3D dorm room</title>
+  <meta name="description" content="Jerry Yu's interactive 3D dorm room: animation reel, art portfolio and CV on a simulated desktop.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="css3d"></div>          <!-- the live Windows desktop, positioned in 3D -->
+  <canvas id="gl"></canvas>       <!-- the room + ray-traced glass, drawn on top -->
+  <div id="hud">
+    <div class="hud-title"><a href="../">jerry's dorm</a> <em>/ desk</em></div>
+    <div class="hud-btns">
+      <button id="btn-sound">Rain sound: off</button>
+      <button data-view="room">Room</button>
+      <button data-view="desk">Desk</button>
+      <button data-view="monitor">Monitor</button>
+      <button data-view="cintiq">Cintiq</button>
+    </div>
+    <div class="hud-hint">click a screen to move in &middot; double-click desktop icons &middot; click the Cintiq to skip clips &middot; Esc to step back</div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

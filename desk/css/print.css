@@ -1,0 +1,7 @@
+/* Print view for the CV window. */
+body { font: 14px/1.5 Georgia, serif; max-width: 720px; margin: 40px auto; color: #222; }
+h1 { margin: 0; text-align: center; }
+.rs-title, .rs-contact { text-align: center; color: #555; }
+h2 { border-bottom: 1px solid #999; font-size: 15px; text-transform: uppercase; letter-spacing: 1px; }
+.rs-row { display: flex; justify-content: space-between; gap: 10px; }
+ul { padding-left: 18px; }
