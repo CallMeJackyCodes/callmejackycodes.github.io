@@ -18,8 +18,8 @@
     <a class="nav-brand" href="#top" aria-label="Jerry's Portfolio, back to top">JY</a>
     <nav class="nav-links" aria-label="Sections">
       <a href="#about">About</a>
-      <a href="#animation">Animation</a>
       <a href="#research">Research</a>
+      <a href="#animation">Animation</a>
       <a href="#art">Art</a>
       <a href="#game">Game</a>
       <a href="#contact">Contact</a>
@@ -107,26 +107,6 @@
       </div>
     </section>
 
-    <!-- ANIMATION: short previews from ELE IMPACT, full films on YouTube -->
-    <section class="animation wrap" id="animation">
-      <h2 class="h-xl reveal">Animation</h2>
-      <p class="anim-lede reveal">Previews from <em>ELE IMPACT</em>, the 2D action short I'm animating now (final cut planned for 2028). These are a few seconds each; the full films are on my YouTube channel.</p>
-      <div class="clips reveal" data-clips>
-        <figure class="clip"><video muted loop playsinline preload="none" poster="media/previews/titan-and-ships.jpg" src="media/previews/titan-and-ships.mp4" aria-label="The titan and the spaceships"></video><figcaption>The titan and the spaceships</figcaption></figure>
-        <figure class="clip"><video muted loop playsinline preload="none" poster="media/previews/landing.jpg" src="media/previews/landing.mp4" aria-label="Landing on Hydra Prime"></video><figcaption>Landing on Hydra Prime</figcaption></figure>
-        <figure class="clip"><video muted loop playsinline preload="none" poster="media/previews/ambush.jpg" src="media/previews/ambush.mp4" aria-label="Forest ambush"></video><figcaption>Forest ambush</figcaption></figure>
-        <figure class="clip"><video muted loop playsinline preload="none" poster="media/previews/drone-swarm.jpg" src="media/previews/drone-swarm.mp4" aria-label="Drone swarm"></video><figcaption>Drone swarm</figcaption></figure>
-        <figure class="clip"><video muted loop playsinline preload="none" poster="media/previews/legion.jpg" src="media/previews/legion.mp4" aria-label="The legion"></video><figcaption>The legion</figcaption></figure>
-        <figure class="clip"><video muted loop playsinline preload="none" poster="media/previews/dash.jpg" src="media/previews/dash.mp4" aria-label="Dash under fire"></video><figcaption>Dash under fire</figcaption></figure>
-        <figure class="clip"><video muted loop playsinline preload="none" poster="media/previews/laser-deflect.jpg" src="media/previews/laser-deflect.mp4" aria-label="Laser deflect"></video><figcaption>Laser deflect</figcaption></figure>
-        <figure class="clip"><video muted loop playsinline preload="none" poster="media/previews/duel.jpg" src="media/previews/duel.mp4" aria-label="The duel"></video><figcaption>The duel</figcaption></figure>
-      </div>
-      <a class="yt reveal" href="https://www.youtube.com/@callmejacky" target="_blank" rel="noopener noreferrer">
-        <img loading="lazy" src="media/previews/titan-and-ships.jpg" alt="">
-        <span class="yt-copy"><span class="yt-handle">@callmejacky</span><span class="h-lg">Watch the full films on YouTube</span><span class="btn btn-amber">Open my channel</span></span>
-      </a>
-    </section>
-
     <!-- RESEARCH: words light up as they cross the middle of the screen -->
     <section class="research" id="research">
       <div class="wrap">
@@ -143,10 +123,54 @@
       </div>
     </section>
 
+    <!-- TRANSITION: one painting builds from sketch to colour to final, then fills the screen -->
+    <section class="cine" data-cine aria-label="Orbital Laser Inbound, shown from flat colour to shading to the finished render">
+      <div class="cine-pin">
+        <div class="cine-frame">
+          <div class="cine-art">
+            <img class="cine-img" src="media/transition/color.jpg" width="2000" height="1000" alt="" loading="lazy">
+            <img class="cine-img cine-color" src="media/transition/shadow.jpg" width="2000" height="1000" alt="" loading="lazy">
+            <img class="cine-img cine-final" src="media/transition/final.jpg" width="2000" height="1000" alt="" loading="lazy">
+            <span class="cine-wipe" aria-hidden="true"></span>
+          </div>
+          <div class="cine-shade"></div>
+          <div class="cine-dim"></div>
+        </div>
+        <div class="cine-intro">
+          <p class="cine-kicker">Orbital Laser Inbound, 2024</p>
+          <p class="cine-lead">Flat colour, then light, then the finish.</p>
+        </div>
+        <ol class="cine-steps" aria-hidden="true"><li>Colour</li><li>Shadow</li><li>Render</li></ol>
+        <div class="cine-title">
+          <h2 class="cine-h"><span>Animation</span> <span class="cine-amp">&amp;</span> <span>Art</span></h2>
+          <p>Films in progress and paintings from 2020 to now.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ANIMATION: short previews from ELE IMPACT, full films on YouTube -->
+    <section class="animation wrap" id="animation">
+      <h2 class="h-xl reveal">Animation</h2>
+      <p class="anim-lede reveal">Previews from <em>ELE IMPACT</em>, the 2D action short I'm animating now (final cut planned for 2028). Each clip is a few seconds from one scene of the rough cut; the full films are on my YouTube channel.</p>
+      <div class="clips reveal" data-clips>
+        <figure class="clip"><video muted loop playsinline preload="none" poster="media/previews/titan-and-ships.jpg" src="media/previews/titan-and-ships.mp4" aria-label="ELE IMPACT, scene 01 preview"></video><figcaption>Scene 01</figcaption></figure>
+        <figure class="clip"><video muted loop playsinline preload="none" poster="media/previews/landing.jpg" src="media/previews/landing.mp4" aria-label="ELE IMPACT, scene 02 preview"></video><figcaption>Scene 02</figcaption></figure>
+        <figure class="clip"><video muted loop playsinline preload="none" poster="media/previews/ambush.jpg" src="media/previews/ambush.mp4" aria-label="ELE IMPACT, scene 06 preview"></video><figcaption>Scene 06</figcaption></figure>
+        <figure class="clip"><video muted loop playsinline preload="none" poster="media/previews/drone-swarm.jpg" src="media/previews/drone-swarm.mp4" aria-label="ELE IMPACT, scene 07 preview"></video><figcaption>Scene 07</figcaption></figure>
+        <figure class="clip"><video muted loop playsinline preload="none" poster="media/previews/dash.jpg" src="media/previews/dash.mp4" aria-label="ELE IMPACT, scene 14 preview"></video><figcaption>Scene 14</figcaption></figure>
+        <figure class="clip"><video muted loop playsinline preload="none" poster="media/previews/laser-deflect.jpg" src="media/previews/laser-deflect.mp4" aria-label="ELE IMPACT, scene 17 preview"></video><figcaption>Scene 17</figcaption></figure>
+        <figure class="clip"><video muted loop playsinline preload="none" poster="media/previews/duel.jpg" src="media/previews/duel.mp4" aria-label="ELE IMPACT, scene 20 preview"></video><figcaption>Scene 20</figcaption></figure>
+      </div>
+      <a class="yt reveal" href="https://www.youtube.com/@callmejacky" target="_blank" rel="noopener noreferrer">
+        <img loading="lazy" src="media/previews/titan-and-ships.jpg" alt="">
+        <span class="yt-copy"><span class="yt-handle">@callmejacky</span><span class="h-lg">Watch the full films on YouTube</span><span class="btn btn-amber">Open my channel</span></span>
+      </a>
+    </section>
+
     <!-- ART: pinned horizontal gallery (swipe on phones) -->
     <section class="art" id="art">
       <div class="wrap art-head">
-        <h2 class="h-xl reveal">Art &amp; animation</h2>
+        <h2 class="h-xl reveal">Paintings</h2>
         <p class="reveal">Digital paintings from 2020 to now. Select one to see it full screen.</p>
       </div>
       <div class="hscroll" data-hscroll>

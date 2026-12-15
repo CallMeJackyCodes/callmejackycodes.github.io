@@ -103,6 +103,8 @@
   const topics = $$('[data-topics] li');
   const hs = $('[data-hscroll]'), track = hs && $('.hscroll-track', hs);
   const navLinks = $$('.nav-links a').map((a) => [a, $(a.getAttribute('href'))]);
+  const cine = $('[data-cine]'), cineSteps = cine ? $$('.cine-steps li', cine) : [];
+  if (cine) $$('img', cine).forEach((img) => { img.loading = 'eager'; });   // ready before the scroll reaches it
   let hsMax = 0, wide = true;
 
   // ---- paragraphs: words slide up and light in as the paragraph scrolls into view ----
@@ -172,6 +174,24 @@
       wp.n = n;
       wp.words.forEach((w, i) => w.classList.toggle('on', i < n));
     });
+
+    // cinematic transition: sketch -> colour wipe -> final wipe -> grow to full screen -> title
+    if (cine) {
+      const r = cine.getBoundingClientRect();
+      if (r.top < vh && r.bottom > 0) {
+        const p = clamp(-r.top / Math.max(1, r.height - vh));
+        const seg = (a, b) => clamp((p - a) / (b - a));
+        const ease = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+        const z1 = ease(seg(.04, .8)), Z0 = innerWidth < 760 ? 2.6 : 3.4;   // zoom: detail -> whole painting
+        const c = ease(seg(.1, .34)), f = ease(seg(.4, .64)), t = ease(seg(.82, .95));
+        const w = c < 1 ? c : f, wo = (c > 0 && c < 1) || (f > 0 && f < 1) ? 1 : 0;
+        set(cine, '--z', (Z0 - (Z0 - 1) * z1).toFixed(4)); set(cine, '--z1', z1.toFixed(4));
+        set(cine, '--c', c.toFixed(4)); set(cine, '--f', f.toFixed(4)); set(cine, '--t', t.toFixed(4));
+        set(cine, '--w', w.toFixed(4)); set(cine, '--wo', wo);
+        const stage = f >= .5 ? 2 : c >= .5 ? 1 : 0;
+        cineSteps.forEach((li, i) => li.classList.toggle('on', i === stage));
+      }
+    }
 
     // roadmap: progress line fills as you scroll past each stop
     if (roadmap) {
