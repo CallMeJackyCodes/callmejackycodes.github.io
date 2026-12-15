@@ -108,7 +108,7 @@ addEventListener('keydown', (e) => {
 });
 // click a screen to move in on it; click the pen display again to skip to the next clip
 addEventListener('pointerdown', (e) => {
-  if (e.target.closest('#hud button')) return;
+  if (e.target.closest('#hud button, #hud a')) return;
   if (e.target.closest('#screen')) { if (mode !== 'monitor') setMode('monitor'); return; }
   aim(e.clientX, e.clientY);
   if (ray.intersectObject(cintiq.screen).length) { if (mode !== 'cintiq') setMode('cintiq'); else cintiq.next(); }

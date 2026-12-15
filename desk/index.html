@@ -5,15 +5,15 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self'; font-src 'self'; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Jerry's Dorm | 3D dorm room</title>
-  <meta name="description" content="Jerry Yu's interactive 3D dorm room: animation reel, art portfolio and CV on a simulated desktop.">
+  <title>Jerry's Studio | 3D studio</title>
+  <meta name="description" content="Jerry Yu's interactive 3D studio: animation reel, art portfolio and CV on a simulated desktop.">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <div id="css3d"></div>          <!-- the live Windows desktop, positioned in 3D -->
   <canvas id="gl"></canvas>       <!-- the room + ray-traced glass, drawn on top -->
   <div id="hud">
-    <div class="hud-title"><a href="../">jerry's dorm</a> <em>/ desk</em></div>
+    <div class="hud-title"><a class="hud-back" href="../" aria-label="Back to Jerry's Portfolio"><span aria-hidden="true">&#8592;</span> Back to portfolio</a> <span class="hud-name">jerry's studio <em>/ 3D</em></span></div>
     <div class="hud-btns">
       <button id="btn-sound">Rain sound: off</button>
       <button data-view="room">Room</button>

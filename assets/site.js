@@ -1,0 +1,166 @@
+// Jerry's Portfolio - homepage motion. Plain JavaScript, no libraries, no innerHTML.
+// Everything is driven from one requestAnimationFrame loop that reads the scroll position.
+(() => {
+  'use strict';
+  const root = document.documentElement;
+  root.classList.add('js');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const set = (el, k, v) => el.style.setProperty(k, v);   // CSSOM: allowed by the CSP
+
+  // ---- reveal on scroll -----------------------------------------------------------
+  const io = new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+  }), { rootMargin: '0px 0px -12% 0px' });
+  $$('.reveal').forEach((el) => io.observe(el));
+
+  // ---- counters --------------------------------------------------------------------
+  const fmt = new Intl.NumberFormat('en-US');
+  const cio = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return;
+    cio.unobserve(e.target);
+    const el = e.target, to = +el.dataset.count, suf = el.dataset.suffix || '';
+    if (reduced) return;
+    const t0 = performance.now(), dur = 1600;
+    const step = (t) => { const p = clamp((t - t0) / dur), v = Math.round(to * (1 - Math.pow(1 - p, 3))); el.textContent = fmt.format(v) + suf; if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }), { threshold: .6 });
+  $$('[data-count]').forEach((el) => cio.observe(el));
+
+  // ---- animation previews: short muted loops that play only while on screen ----------
+  const vio = new IntersectionObserver((es) => es.forEach((e) => {
+    const v = e.target;
+    if (e.isIntersecting && !reduced) { v.play().catch(() => {}); } else { v.pause(); }
+  }), { threshold: .35 });
+  $$('[data-clips] video').forEach((v) => {
+    vio.observe(v);
+    if (reduced) { v.controls = true; }   // no autoplay: let visitors start them
+  });
+
+  // ---- roadmap: click to expand ----------------------------------------------------
+  const stops = $$('.rm-stop');
+  stops.forEach((s) => $('.rm-head', s).addEventListener('click', () => {
+    const open = !s.classList.contains('open');
+    s.classList.toggle('open', open);
+    $('.rm-head', s).setAttribute('aria-expanded', String(open));
+  }));
+  const now = $('.rm-stop[data-state="now"]');
+  if (now) { now.classList.add('open'); $('.rm-head', now).setAttribute('aria-expanded', 'true'); }
+
+  // ---- lightbox --------------------------------------------------------------------
+  const lb = $('[data-lightbox]'), lbImg = $('img', lb), lbCap = $('figcaption', lb);
+  const pieces = $$('[data-gallery] button');
+  let cur = -1, lastFocus = null;
+  function show(i) {
+    cur = (i + pieces.length) % pieces.length;
+    const b = pieces[cur], img = $('img', b);
+    lbImg.src = b.dataset.full; lbImg.alt = img.alt; lbCap.textContent = img.alt;
+  }
+  function openLb(i) {
+    lastFocus = document.activeElement; show(i); lb.hidden = false;
+    void lb.offsetWidth;                 // commit the hidden state so the fade-in runs
+    lb.classList.add('show'); $('[data-lb-close]', lb).focus();
+    document.body.style.overflow = 'hidden';
+  }
+  function closeLb() {
+    lb.classList.remove('show'); document.body.style.overflow = '';
+    setTimeout(() => { lb.hidden = true; }, reduced ? 0 : 350); if (lastFocus) lastFocus.focus();
+  }
+  pieces.forEach((b, i) => b.addEventListener('click', () => openLb(i)));
+  $('[data-lb-close]', lb).addEventListener('click', closeLb);
+  $('[data-lb-prev]', lb).addEventListener('click', () => show(cur - 1));
+  $('[data-lb-next]', lb).addEventListener('click', () => show(cur + 1));
+  lb.addEventListener('click', (e) => { if (e.target === lb) closeLb(); });
+  addEventListener('keydown', (e) => {
+    if (lb.hidden) return;
+    if (e.key === 'Escape') closeLb();
+    if (e.key === 'ArrowLeft') show(cur - 1);
+    if (e.key === 'ArrowRight') show(cur + 1);
+  });
+
+  // ---- 3D room card tilts toward the pointer ---------------------------------------
+  const card = $('[data-tilt]');
+  if (card && !reduced && matchMedia('(hover: hover)').matches) {
+    card.addEventListener('pointermove', (e) => {
+      const r = card.getBoundingClientRect();
+      set(card, '--rx', (((e.clientX - r.left) / r.width - .5) * 10).toFixed(2));
+      set(card, '--ry', ((.5 - (e.clientY - r.top) / r.height) * 8).toFixed(2));
+    });
+    card.addEventListener('pointerleave', () => { set(card, '--rx', 0); set(card, '--ry', 0); });
+  }
+
+  if (reduced) {         // no scroll-linked motion: show the roadmap's finished state
+    stops.forEach((s) => s.classList.toggle('passed', s.dataset.state !== 'next'));
+    return;
+  }
+
+  // ---- scroll-linked effects -------------------------------------------------------
+  const nav = $('#nav'), hero = $('[data-hero]'), heroArt = $('.hero-art'), drift = $$('[data-drift]');
+  const scrub = $('[data-scrub]'), words = scrub ? $$('.statement-text span', scrub) : [];
+  const roadmap = $('[data-roadmap] .rm-track');
+  const topics = $$('[data-topics] li');
+  const hs = $('[data-hscroll]'), track = hs && $('.hscroll-track', hs);
+  const navLinks = $$('.nav-links a').map((a) => [a, $(a.getAttribute('href'))]);
+  let hsMax = 0, wide = true;
+
+  function layout() {
+    wide = innerWidth > 900;
+    if (hs && track) {
+      hsMax = Math.max(0, track.scrollWidth - innerWidth);
+      hs.style.height = wide ? (hsMax + innerHeight) + 'px' : '';
+    }
+  }
+  addEventListener('resize', layout);
+  addEventListener('load', layout);
+  $$('img', track || document).forEach((img) => img.addEventListener('load', layout, { once: true }));
+  layout();
+
+  let ticking = false;
+  function frame() {
+    ticking = false;
+    const y = scrollY, vh = innerHeight;
+    nav.classList.toggle('solid', y > 40);
+
+    // hero: painting sinks and zooms, title layers drift apart, copy fades
+    const hp = clamp(y / (hero.offsetHeight || vh));
+    set(hero, '--hp', hp.toFixed(4));
+    set(heroArt, '--y', (y * .35).toFixed(1));
+    drift.forEach((el) => set(el, '--d', (y * +el.dataset.drift).toFixed(1)));
+
+    // statement: words light up one by one while it is pinned
+    if (scrub) {
+      const r = scrub.getBoundingClientRect();
+      const p = clamp((-r.top + vh * .15) / (r.height - vh * .9));
+      const n = Math.round(p * words.length);
+      words.forEach((w, i) => w.classList.toggle('on', i < n));
+    }
+
+    // roadmap: progress line fills as you scroll past each stop
+    if (roadmap) {
+      const r = roadmap.getBoundingClientRect();
+      const p = clamp((vh * .6 - r.top) / r.height);
+      set(roadmap, '--rm', p.toFixed(4));
+      stops.forEach((s) => { const sr = s.getBoundingClientRect(); s.classList.toggle('passed', sr.top < vh * .6); });
+    }
+
+    // research: the topic closest to the middle of the screen lights up
+    let best = -1, bestD = vh * .3;
+    topics.forEach((t, i) => { const r = t.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - vh / 2); if (d < bestD) { bestD = d; best = i; } });
+    topics.forEach((t, i) => t.classList.toggle('lit', i === best));
+
+    // art: vertical scroll drives the horizontal strip
+    if (hs && wide) {
+      const r = hs.getBoundingClientRect();
+      set(track, '--hx', (clamp(-r.top / Math.max(1, hsMax)) * hsMax).toFixed(1));
+    }
+
+    // nav: highlight the section on screen
+    navLinks.forEach(([a, sec]) => { if (!sec) return; const r = sec.getBoundingClientRect(); a.classList.toggle('on', r.top < vh * .4 && r.bottom > vh * .4); });
+  }
+  const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(frame); } };
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll);
+  frame();
+})();
