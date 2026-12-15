@@ -407,7 +407,7 @@ body::before { content: ""; position: fixed; inset: -15%; z-index: -2; pointer-e
 .btn-glass:hover, .btn-glass:focus-visible { background: rgba(168, 228, 255, .14); border-color: rgba(168, 228, 255, .55); }
 .hero-cta .btn-3d { margin-left: 4px; }
 @media (max-width: 560px) {
-  .hero-cta { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); width: 100%; max-width: 420px; }
+  .hero-cta { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); width: 100%; max-width: 420px; }
   .hero-cta .btn, .hero-cta .btn-3d { justify-content: center; padding-inline: 14px; font-size: 15px; white-space: nowrap; }
   .hero-cta .btn-3d { grid-column: 1 / -1; margin-left: 0; }
 }
