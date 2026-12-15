@@ -23,11 +23,12 @@ export const ICONS = {
   pdf: page('<rect x="6" y="20" width="26" height="13" rx="1.5" fill="#d93025"/><text x="19" y="30" font-family="Segoe UI,Arial" font-weight="700" font-size="9" fill="#fff" text-anchor="middle">PDF</text><path d="M15 38h18" stroke="#9aa3ad" stroke-width="1.6"/>'),
   paint: svg('<defs><linearGradient id="cspg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3f52"/><stop offset="1" stop-color="#14161f"/></linearGradient></defs><rect x="4" y="4" width="40" height="40" rx="9" fill="url(#cspg)"/><path d="M10 36c6-2 9-9 15-9s6 6 12 3" fill="none" stroke="#ff9a3c" stroke-width="3.2" stroke-linecap="round"/><path d="M29 9l9 9-13 13-6 1 1-6z" fill="#fff"/><path d="M29 9l9 9-3 3-9-9z" fill="#c9d3ff"/><circle cx="22.5" cy="25.5" r="1.4" fill="#3a3f52"/>'),
   browser: svg('<circle cx="24" cy="24" r="19" fill="#0c7bdc"/><path d="M8 28c3-12 20-17 29-8 4 4 2 11-4 11-5 0-6-4-12-4-5 0-8 5-13 1z" fill="#3fd3a8"/><path d="M12 33c5 6 15 8 22 3" fill="none" stroke="#a6f0ff" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="24" r="19" fill="none" stroke="#0a5fae" stroke-width="1.5"/>'),
+  game: svg('<rect x="4" y="4" width="40" height="40" rx="9" fill="#041a2e"/><path d="M4 22h40v13a9 9 0 0 1-9 9H13a9 9 0 0 1-9-9z" fill="#0b4f7a"/><path d="M15 22l6-12 5 7 3-4 6 9z" fill="#eaf6ff"/><path d="M17 22h16l-4 13h-8z" fill="#9fd6f2"/><circle cx="25" cy="38" r="1.6" fill="#ffd166"/>'),
   search: svg('<circle cx="20" cy="20" r="11" fill="none" stroke="currentColor" stroke-width="3"/><path d="M29 29l12 12" stroke="currentColor" stroke-width="3"/>'),
   power: svg('<path d="M24 6v16" stroke="currentColor" stroke-width="3" fill="none"/><path d="M14 12a15 15 0 1 0 20 0" stroke="currentColor" stroke-width="3" fill="none"/>'),
   user: svg('<circle cx="24" cy="17" r="8" fill="currentColor"/><path d="M8 42c0-10 7-15 16-15s16 5 16 15z" fill="currentColor"/>'),
 };
-const APP_ICONS = { reel: 'reel', resume: 'resume', paint: 'paint', browser: 'browser' };
+const APP_ICONS = { reel: 'reel', resume: 'resume', paint: 'paint', browser: 'browser', game: 'game' };
 const iconFor = (item) => item.type === 'app' ? ICONS[APP_ICONS[item.app] || 'reel'] : ICONS[item.type] || ICONS.text;
 const coarse = matchMedia('(pointer: coarse)').matches;
 const onOpen = (el, fn) => el.addEventListener(coarse ? 'click' : 'dblclick', fn);
@@ -134,12 +135,14 @@ export function createDesktop() {
     art: () => openExplorer(artPortfolio, 'art'),
     paint: () => openWindow({ id: 'paint', title: 'Clip Studio Paint EX - Untitled', icon: ICONS.paint, w: 900, h: 560, build: buildPaint }),
     browser: () => openWindow({ id: 'browser', title: 'Jerry Yu | LinkedIn - Browser', icon: ICONS.browser, w: 860, h: 560, build: buildBrowser }),
+    game: () => openWindow({ id: 'game', title: 'Below the Iceberg', icon: ICONS.game, w: 900, h: 580, build: buildGame }),
     portfolio: () => openExplorer({ name: 'My Portfolio', children: [
       { type: 'folder', name: 'Art Portfolio', children: artPortfolio.children },
       { type: 'app', name: 'Short Concept Film Reel', app: 'reel' },
       { type: 'folder', name: 'Academic Papers', children: academicPapers.children },
       { type: 'app', name: 'CV - Jerry Yu', app: 'resume' },
       { type: 'app', name: 'LinkedIn Profile', app: 'browser' },
+      { type: 'app', name: 'Below the Iceberg', app: 'game' },
       ...(portfolioUrl ? [{ type: 'link', name: 'Online Portfolio', url: portfolioUrl }] : []),
     ] }, 'portfolio'),
   };
@@ -329,6 +332,18 @@ export function createDesktop() {
     });
   }
 
+  // ------------------------------------------------- Below the Iceberg (game)
+  // The game is part of this same website, so it runs live inside the window.
+  const GAME_URL = '../below-the-iceberg/play/';
+  function buildGame(b) {
+    b.classList.add('gamewin');
+    b.append(html`<div class="rs-bar"><span>Below the Iceberg: dive for rare answers</span><span class="rs-sp"></span>
+      <button data-a="restart">Restart</button><a href="${GAME_URL}" target="_blank" rel="noopener noreferrer">Open full screen</a></div>
+      <iframe src="${GAME_URL}" title="Below the Iceberg game" allow="fullscreen"></iframe>`);
+    const fr = b.querySelector('iframe');
+    b.querySelector('[data-a=restart]').addEventListener('click', () => { fr.src = GAME_URL; });
+  }
+
   // -------------------------------------------------- desktop icons + start
   const shortcuts = [
     { name: 'This PC', icon: ICONS.pc, run: apps.pc },
@@ -339,6 +354,7 @@ export function createDesktop() {
     { name: 'Art Portfolio', icon: ICONS.image, run: apps.art },
     { name: 'Clip Studio Paint', icon: ICONS.paint, run: apps.paint, pin: 'paint' },
     { name: 'LinkedIn', icon: ICONS.browser, run: apps.browser, pin: 'browser' },
+    { name: 'Below the Iceberg', icon: ICONS.game, run: apps.game, pin: 'game' },
     { name: 'My Portfolio', icon: ICONS.folder, run: apps.portfolio },
   ];
   const iconsEl = $('.desktop-icons');

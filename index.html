@@ -17,9 +17,11 @@
   <header class="nav" id="nav">
     <a class="nav-brand" href="#top" aria-label="Jerry's Portfolio, back to top">JY</a>
     <nav class="nav-links" aria-label="Sections">
+      <a href="#animation">Animation</a>
       <a href="#about">About</a>
       <a href="#research">Research</a>
       <a href="#art">Art</a>
+      <a href="#game">Game</a>
       <a href="#contact">Contact</a>
     </nav>
     <a class="nav-room" href="desk/">3D studio</a>
@@ -47,11 +49,28 @@
           <a class="btn btn-ghost" href="#about">Read my roadmap</a>
         </div>
       </div>
-      <a class="hero-scroll" href="#about" aria-label="Scroll to About"><span></span></a>
+      <a class="hero-scroll" href="#animation" aria-label="Scroll to Animation"><span></span></a>
+    </section>
+
+    <!-- ANIMATION: short previews from ELE IMPACT, full films on YouTube -->
+    <section class="animation wrap" id="animation">
+      <h2 class="h-xl reveal">Animation</h2>
+      <p class="anim-lede reveal">Previews from <em>ELE IMPACT</em>, the 2D action short I'm animating now (final cut planned for 2028). These are a few seconds each; the full films are on my YouTube channel.</p>
+      <div class="clips reveal" data-clips>
+        <figure class="clip clip-wide"><video muted loop playsinline preload="none" poster="media/previews/laser-deflect.jpg" src="media/previews/laser-deflect.mp4" aria-label="Laser deflect"></video><figcaption>Laser deflect</figcaption></figure>
+        <figure class="clip clip-wide"><video muted loop playsinline preload="none" poster="media/previews/drone-swarm.jpg" src="media/previews/drone-swarm.mp4" aria-label="Drone swarm"></video><figcaption>Drone swarm</figcaption></figure>
+        <figure class="clip"><video muted loop playsinline preload="none" poster="media/previews/drop-pod.jpg" src="media/previews/drop-pod.mp4" aria-label="Drop pod entering the atmosphere"></video><figcaption>Drop pod entering the atmosphere</figcaption></figure>
+        <figure class="clip"><video muted loop playsinline preload="none" poster="media/previews/titan-and-ships.jpg" src="media/previews/titan-and-ships.mp4" aria-label="The titan and the spaceships"></video><figcaption>The titan and the spaceships</figcaption></figure>
+        <figure class="clip"><video muted loop playsinline preload="none" poster="media/previews/legion.jpg" src="media/previews/legion.mp4" aria-label="The legion"></video><figcaption>The legion</figcaption></figure>
+      </div>
+      <a class="yt reveal" href="https://www.youtube.com/@callmejacky" target="_blank" rel="noopener noreferrer">
+        <img loading="lazy" src="media/previews/titan-and-ships.jpg" alt="">
+        <span class="yt-copy"><span class="yt-handle">@callmejacky</span><span class="h-lg">Watch the full films on YouTube</span><span class="btn btn-amber">Open my channel</span></span>
+      </a>
     </section>
 
     <!-- ABOUT: scroll-scrubbed statement -->
-    <section class="statement" id="about" data-scrub>
+    <section class="statement" id="intro" data-scrub>
       <div class="statement-pin">
         <p class="statement-text" aria-label="I spend my days learning how living things work, and my nights drawing spaceships, cities and the people inside them.">
           <span aria-hidden="true">I</span> <span aria-hidden="true">spend</span> <span aria-hidden="true">my</span> <span aria-hidden="true">days</span> <span aria-hidden="true">learning</span> <span aria-hidden="true">how</span> <span aria-hidden="true">living</span> <span aria-hidden="true">things</span> <span aria-hidden="true">work,</span>
@@ -61,7 +80,7 @@
     </section>
 
     <!-- ABOUT: facts + ROADMAP -->
-    <section class="about wrap">
+    <section class="about wrap" id="about">
       <div class="about-grid">
         <div class="about-copy reveal">
           <h2 class="h-xl">About me</h2>
@@ -172,20 +191,19 @@
           <!-- New paintings: put the file in media/art/ and copy one <li> above. -->
         </ul>
 
-        <h3 class="h-md reveal">Animation</h3>
-        <p class="anim-lede reveal">Six-second previews from the animatic of my current action short. The finished films live on my YouTube channel.</p>
-        <div class="clips reveal" data-clips>
-          <figure class="clip"><video muted loop playsinline preload="none" poster="media/clips/clip01.jpg" src="media/clips/clip01.mp4" aria-label="Command net"></video><figcaption>Command net</figcaption></figure>
-          <figure class="clip"><video muted loop playsinline preload="none" poster="media/clips/clip06.jpg" src="media/clips/clip06.mp4" aria-label="Wake up"></video><figcaption>Wake up</figcaption></figure>
-          <figure class="clip"><video muted loop playsinline preload="none" poster="media/clips/clip10.jpg" src="media/clips/clip10.mp4" aria-label="The chase"></video><figcaption>The chase</figcaption></figure>
-          <figure class="clip"><video muted loop playsinline preload="none" poster="media/clips/clip11.jpg" src="media/clips/clip11.mp4" aria-label="Close quarters"></video><figcaption>Close quarters</figcaption></figure>
-        </div>
-        <a class="yt reveal" href="https://www.youtube.com/@callmejacky" target="_blank" rel="noopener noreferrer">
-          <img loading="lazy" src="media/poster.jpg" alt="">
-          <span class="yt-copy"><span class="yt-handle">@callmejacky</span><span class="h-lg">Watch the full films on YouTube</span><span class="btn btn-amber">Open my channel</span></span>
-        </a>
       </div>
-      </div>
+    </section>
+
+    <!-- GAME -->
+    <section class="game wrap" id="game">
+      <h2 class="h-xl reveal">Game</h2>
+      <a class="yt game-card reveal" href="below-the-iceberg/play/" aria-label="Play Below the Iceberg, a daily trivia game">
+        <img loading="lazy" src="below-the-iceberg/img/cover.jpg" alt="">
+        <span class="yt-copy"><span class="h-lg">Dive for rare answers</span>
+          <span>A daily trivia game: seven prompts, 25 seconds each. The rarer your answer, the deeper it sinks.</span>
+          <span class="btn btn-amber">Play the game</span></span>
+      </a>
+      <p class="game-more reveal"><a href="below-the-iceberg/">How to play, packs and more</a></p>
     </section>
 
     <!-- 3D ROOM teaser: tilts toward the pointer -->
@@ -194,7 +212,7 @@
         <img loading="lazy" src="media/poster.jpg" alt="">
         <span class="room-copy">
           <span class="h-lg">Step into my studio</span>
-          <span>A rainy 3D room with a working desktop on the desk: my reel, paintings, CV and a drawing app you can try.</span>
+          <span>A rainy 3D room with a working desktop on the desk: my reel, paintings, CV, a drawing app, and Below the Iceberg to play.</span>
           <span class="btn btn-amber">Enter the 3D studio</span>
         </span>
       </a>

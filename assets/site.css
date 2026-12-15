@@ -223,7 +223,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .kit h3 { margin: 0 0 8px; font: 700 22px/1.2 var(--display); color: var(--glass); }
 .kit p { margin: 0; color: #d9d3f3; font-size: 16px; }
 .anim-lede { color: var(--muted); margin-top: -8px; max-width: 60ch; }
-.clips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.clips { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
+.clip { grid-column: span 2; }
+.clip-wide { grid-column: span 3; }
 .clip { margin: 0; }
 .clip video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; background: #000; transition: transform .5s var(--ease); }
 .clip:hover video { transform: scale(1.03); }
@@ -235,5 +237,16 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .yt-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: clamp(28px, 5vw, 56px); max-width: 620px; }
 .yt-handle { color: var(--coral); font-weight: 650; }
 .contact-link + .contact-link { margin-left: clamp(20px, 4vw, 56px); }
-@media (max-width: 900px) { .clips { grid-template-columns: repeat(2, 1fr); } .kit { grid-template-columns: 1fr; gap: 22px; } }
+@media (max-width: 900px) { .clips { grid-template-columns: repeat(2, 1fr); } .clip, .clip-wide { grid-column: span 1; } .clip-wide { grid-column: span 2; } .kit { grid-template-columns: 1fr; gap: 22px; } }
 @media (max-width: 520px) { .contact-link + .contact-link { margin-left: 0; display: block; width: max-content; } .contact-link { display: block; width: max-content; } }
+.animation { padding-top: 140px; }
+.game { padding-top: 140px; }
+.game-card { min-height: clamp(460px, 56vw, 620px); display: flex; align-items: flex-end; }
+.game-card img { object-position: center top; }
+.game-card::after { background: linear-gradient(180deg, rgba(4, 26, 46, 0) 30%, rgba(4, 26, 46, .85) 62%, rgba(4, 26, 46, .98) 100%); }
+.game-card .yt-copy > span:nth-child(2) { color: #d9e8f3; max-width: 44ch; }
+.game-tag { color: var(--glass); }
+.game-more { margin-top: 18px; }
+.game-more a { color: var(--glass); }
+@media (max-width: 520px) { .clips { grid-template-columns: 1fr; } .clip, .clip-wide { grid-column: auto; } }
+@media (max-width: 760px) { .animation, .game { padding-top: 110px; } }
