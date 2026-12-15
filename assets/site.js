@@ -102,6 +102,62 @@
     card.addEventListener('pointerleave', () => { set(card, '--rx', 0); set(card, '--ry', 0); });
   }
 
+  // ---- Animation section: starfield behind the frosted glass ----------------------
+  const animSec = $('#animation');
+  if (animSec) {
+    const space = document.createElement('div'); space.className = 'space'; space.setAttribute('aria-hidden', 'true');
+    const field = document.createElement('canvas'), glow = document.createElement('canvas');
+    field.className = 'space-field'; glow.className = 'space-glow';
+    space.append(field, glow); animSec.prepend(space);
+    let seed = 7;                                           // fixed seed: the same sky every visit
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    const paint = () => {
+      const w = space.clientWidth, h = space.clientHeight, dpr = 1;   // stars stay crisp enough at 1x and memory stays low
+      if (!w || !h) return;
+      seed = 7;
+      [field, glow].forEach((c) => { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); });
+      const f = field.getContext('2d'), g = glow.getContext('2d');
+      f.scale(dpr, dpr); g.scale(dpr, dpr);
+      // nebula clouds in navy, ice and a touch of violet
+      [[.18, .22, .5, 'rgba(56,132,220,.20)'], [.82, .48, .45, 'rgba(168,228,255,.11)'], [.4, .85, .55, 'rgba(29,79,143,.28)'], [.7, .1, .3, 'rgba(120,110,220,.10)']]
+        .forEach(([x, y, r, col]) => {
+          const R = r * Math.max(w, h * .6), gr = f.createRadialGradient(x * w, y * h, 0, x * w, y * h, R);
+          gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          f.fillStyle = gr; f.fillRect(0, 0, w, h);
+        });
+      // a faint band of dust across the section
+      f.save(); f.translate(w / 2, h / 2); f.rotate(-.35);
+      const band = f.createLinearGradient(0, -h * .18, 0, h * .18);
+      band.addColorStop(0, 'rgba(0,0,0,0)'); band.addColorStop(.5, 'rgba(190,220,255,.06)'); band.addColorStop(1, 'rgba(0,0,0,0)');
+      f.fillStyle = band; f.fillRect(-w, -h * .18, w * 2, h * .36); f.restore();
+      // dim stars
+      const n = Math.round(w * h / 1100);
+      for (let i = 0; i < n; i++) {
+        const x = rnd() * w, y = rnd() * h, r = rnd() * 1.1 + .35, a = rnd() * .6 + .3;
+        f.fillStyle = rnd() < .2 ? `rgba(168,228,255,${a})` : `rgba(235,242,255,${a})`;
+        f.beginPath(); f.arc(x, y, r, 0, 7); f.fill();
+      }
+      // bright stars with soft halos (these twinkle via CSS)
+      const m = Math.round(w * h / 13000);
+      for (let i = 0; i < m; i++) {
+        const x = rnd() * w, y = rnd() * h, r = rnd() * 1.2 + .9, cool = rnd() < .45;
+        const halo = g.createRadialGradient(x, y, 0, x, y, r * 7);
+        halo.addColorStop(0, cool ? 'rgba(168,228,255,.55)' : 'rgba(255,240,220,.5)'); halo.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = halo; g.beginPath(); g.arc(x, y, r * 7, 0, 7); g.fill();
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+        if (rnd() < .3) {                                  // a few with a thin cross flare
+          g.strokeStyle = 'rgba(220,240,255,.35)'; g.lineWidth = .6; g.beginPath();
+          g.moveTo(x - r * 9, y); g.lineTo(x + r * 9, y); g.moveTo(x, y - r * 9); g.lineTo(x, y + r * 9); g.stroke();
+        }
+      }
+    };
+    let lastW = 0, lastH = 0;
+    new ResizeObserver(() => {
+      if (Math.abs(space.clientWidth - lastW) < 40 && Math.abs(space.clientHeight - lastH) < 120) return;   // skip tiny changes
+      lastW = space.clientWidth; lastH = space.clientHeight; paint();
+    }).observe(space);
+  }
+
   // ---- frosted glass scroll slider (replaces the browser's page scrollbar on mouse devices) ----
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
     const bar = document.createElement('div'), thumb = document.createElement('div');
