@@ -102,6 +102,43 @@
     card.addEventListener('pointerleave', () => { set(card, '--rx', 0); set(card, '--ry', 0); });
   }
 
+  // ---- hero buttons: guided scrolling ------------------------------------------------
+  // "About me" eases down to the About section. "Portfolio" eases to the Animation & Art
+  // transition, then keeps scrolling slowly through it so the painting zooms out and the
+  // title lands on its own. Any wheel, touch or key press hands control straight back.
+  const pageY = (el) => el.getBoundingClientRect().top + scrollY;
+  const easeIO = (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  let glideRun = 0;
+  const glide = (legs, hash) => {
+    const run = ++glideRun, root = document.documentElement;
+    const stop = () => { if (glideRun === run) glideRun++; };
+    ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach((ev) => addEventListener(ev, stop, { once: true, passive: true }));
+    root.style.scrollBehavior = 'auto';                    // CSS smooth scrolling would fight the animation
+    const finish = () => { root.style.scrollBehavior = ''; if (hash) history.replaceState(null, '', hash); };
+    const leg = (i) => {
+      if (i >= legs.length || glideRun !== run) return finish();
+      const [to, ms] = legs[i](), from = scrollY, t0 = performance.now();
+      const step = (now) => {
+        if (glideRun !== run) return finish();
+        const t = Math.min(1, (now - t0) / ms);
+        scrollTo(0, from + (to - from) * easeIO(t));
+        if (t < 1) requestAnimationFrame(step); else leg(i + 1);
+      };
+      requestAnimationFrame(step);
+    };
+    leg(0);
+  };
+  $$('[data-glide]').forEach((a) => a.addEventListener('click', (e) => {
+    const target = $('#' + a.dataset.glide);
+    if (!target) return;
+    e.preventDefault();
+    const isShow = target.hasAttribute('data-cine');
+    const endY = () => pageY(target) + (target.offsetHeight - innerHeight) * .97;    // transition finished, title showing
+    if (reduced) { scrollTo(0, isShow ? endY() : pageY(target)); history.replaceState(null, '', '#' + target.id); return; }
+    const toTop = () => [pageY(target), Math.min(1600, 700 + Math.abs(pageY(target) - scrollY) * .15)];
+    glide(isShow ? [toTop, () => [endY(), 5200]] : [toTop], '#' + target.id);
+  }));
+
   if (reduced) {         // no scroll-linked motion: show the roadmap's finished state
     stops.forEach((s) => s.classList.toggle('passed', s.dataset.state !== 'next'));
     return;
