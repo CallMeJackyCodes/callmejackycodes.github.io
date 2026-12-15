@@ -4,124 +4,220 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Jerry's Dorm | Jerry Yu: biology, art &amp; animation</title>
-  <meta name="description" content="Jerry Yu: UC Santa Cruz biology student (bioinformatics minor), digital artist and 2D animator.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e0b1f">
+  <title>Jerry's Portfolio | Jerry Yu: biology, art &amp; animation</title>
+  <meta name="description" content="Jerry Yu: UC Santa Cruz biology student (bioinformatics minor), digital artist and 2D animator. Roadmap, research interests, paintings and animation.">
   <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/site.js" defer></script>
 </head>
 <body>
-  <header class="top">
-    <div class="wrap top-in">
-      <a class="brand" href="#about">Jerry's Dorm</a>
-      <nav aria-label="Sections">
-        <a href="#about">About</a>
-        <a href="#research">Research</a>
-        <a href="#art">Art &amp; Animation</a>
-        <a href="#contact">Contact</a>
-      </nav>
-    </div>
+  <a class="skip" href="#about">Skip to content</a>
+
+  <header class="nav" id="nav">
+    <a class="nav-brand" href="#top" aria-label="Jerry's Portfolio, back to top">JY</a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#about">About</a>
+      <a href="#research">Research</a>
+      <a href="#art">Art</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <a class="nav-room" href="desk/">3D studio</a>
   </header>
 
-  <main>
-    <section class="hero">
-      <div class="wrap">
-        <p class="kicker">Biology · Bioinformatics · Digital art · 2D animation</p>
-        <h1>Jerry's Dorm</h1>
-        <p class="lede">The online room of <strong>Jerry Yu</strong>: UC Santa Cruz biology student by day, digital artist and 2D animator by night.</p>
-        <p class="hero-cta">
-          <a class="btn" href="desk/">Step into the 3D dorm room</a>
-          <a class="btn ghost" href="#art">See the art</a>
+  <main id="top">
+    <!-- HERO: layered title over the painting, parallax on scroll -->
+    <section class="hero" data-hero>
+      <div class="hero-art" data-parallax="0.35">
+        <img src="media/art/wish-upon-a-star-2024.jpg" width="1600" height="800" alt="" fetchpriority="high">
+      </div>
+      <div class="hero-veil"></div>
+      <div class="hero-copy">
+        <p class="hero-kicker">Jerry Yu</p>
+        <h1 class="hero-title" aria-label="Jerry's Portfolio">
+          <span class="ht-layer ht-outline" aria-hidden="true" data-drift="-0.18"><span>Jerry's</span><span>Portfolio</span></span>
+          <span class="ht-layer ht-fill" aria-hidden="true" data-drift="0.08">
+            <span class="ht-word"><i>J</i><i>e</i><i>r</i><i>r</i><i>y</i><i>'</i><i>s</i></span>
+            <span class="ht-word"><i>P</i><i>o</i><i>r</i><i>t</i><i>f</i><i>o</i><i>l</i><i>i</i><i>o</i></span>
+          </span>
+        </h1>
+        <p class="hero-sub">Biology student at UC Santa Cruz, minoring in bioinformatics, and an independent 2D animator. I study how living things work, paint sci-fi worlds, and I'm building toward a career in biomedical research.</p>
+        <div class="hero-cta">
+          <a class="btn btn-amber" href="desk/">Enter my 3D studio</a>
+          <a class="btn btn-ghost" href="#about">Read my roadmap</a>
+        </div>
+      </div>
+      <a class="hero-scroll" href="#about" aria-label="Scroll to About"><span></span></a>
+    </section>
+
+    <!-- ABOUT: scroll-scrubbed statement -->
+    <section class="statement" id="about" data-scrub>
+      <div class="statement-pin">
+        <p class="statement-text" aria-label="I spend my days learning how living things work, and my nights drawing spaceships, cities and the people inside them.">
+          <span aria-hidden="true">I</span> <span aria-hidden="true">spend</span> <span aria-hidden="true">my</span> <span aria-hidden="true">days</span> <span aria-hidden="true">learning</span> <span aria-hidden="true">how</span> <span aria-hidden="true">living</span> <span aria-hidden="true">things</span> <span aria-hidden="true">work,</span>
+          <span aria-hidden="true" class="w-glass">and</span> <span aria-hidden="true" class="w-glass">my</span> <span aria-hidden="true" class="w-glass">nights</span> <span aria-hidden="true" class="w-amber">drawing</span> <span aria-hidden="true" class="w-amber">spaceships,</span> <span aria-hidden="true" class="w-amber">cities</span> <span aria-hidden="true" class="w-amber">and</span> <span aria-hidden="true" class="w-amber">the</span> <span aria-hidden="true" class="w-amber">people</span> <span aria-hidden="true" class="w-amber">inside</span> <span aria-hidden="true" class="w-amber">them.</span>
         </p>
       </div>
     </section>
 
-    <section id="about" class="wrap block">
-      <h2>About</h2>
-      <div class="about">
-        <div>
-          <p>I'm an undergraduate at the <strong>University of California, Santa Cruz</strong>, majoring in <strong>Biology (B.S.)</strong> with a <strong>minor in Bioinformatics</strong> (expected 2029, Dean's Honors List).</p>
-          <p>I'm aiming for a career in research. My path: a bachelor's degree, then a master's, a PhD and a postdoc.</p>
-          <p>Outside the lab I'm a digital artist and independent 2D animator. I've spent 4,000+ hours making original action short films, from concept art and storyboards to compositing and sound, and my film project received UCSC's <strong>Irwin Family Project Grant</strong>.</p>
+    <!-- ABOUT: facts + ROADMAP -->
+    <section class="about wrap">
+      <div class="about-grid">
+        <div class="about-copy reveal">
+          <h2 class="h-xl">About me</h2>
+          <p>I'm an undergraduate at the University of California, Santa Cruz, earning a B.S. in Biology with a minor in Bioinformatics (expected 2029). I hold a 3.98 GPA and I'm on the Dean's Honors List.</p>
+          <p>My research interests are drug development, genetic engineering, telomere biology, protein science and immunology, and I want to answer biological questions with computational tools. So far I've logged more than 200 hours in wet and dry labs across general chemistry, organic chemistry and biology, and I'm teaching myself Python.</p>
+          <p>The other half of my time goes to art. Since 2024 I've spent more than 4,000 hours making original 2D action short films, running the whole pipeline myself: concept art, storyboards, line art, color, compositing, editing and sound. My film project received UCSC's Irwin Family Project Grant, and I take commissions for music videos, album covers and character art.</p>
+          <p>Before college I taught swimming to kids at the Almaden Valley Athletic Club. I speak English and Mandarin.</p>
         </div>
-        <ol class="path" aria-label="Academic path">
-          <li class="now"><b>B.S. Biology</b><span>UC Santa Cruz · now</span></li>
-          <li><b>Master's</b><span>next</span></li>
-          <li><b>PhD</b><span>then</span></li>
-          <li><b>Postdoc</b><span>the goal</span></li>
+        <dl class="stats reveal">
+          <div><dt>Hours animating</dt><dd data-count="4000" data-suffix="+">4,000+</dd></div>
+          <div><dt>Hours of lab coursework</dt><dd data-count="200" data-suffix="+">200+</dd></div>
+          <div><dt>Original illustrations</dt><dd data-count="20" data-suffix="+">20+</dd></div>
+        </dl>
+      </div>
+
+      <div class="kit reveal">
+        <div><h3>In the lab</h3><p>Experimental design, execution and data analysis; statistics and design of experiments; data collection for computational analysis; technical reporting.</p></div>
+        <div><h3>In the studio</h3><p>Clip Studio Paint EX, Adobe After Effects, DaVinci Resolve and Blender. Comfortable with multi-gigabyte projects, render optimisation and building my own PCs.</p></div>
+        <div><h3>Also</h3><p>Python (in progress), basic CAD and electronics, Red Cross lifeguarding and CPR certified, English and Mandarin.</p></div>
+      </div>
+
+      <div class="roadmap" data-roadmap>
+        <h2 class="h-xl reveal">The roadmap</h2>
+        <p class="roadmap-lede reveal">Where I've been and where I'm headed. Select a stop to read more.</p>
+        <ol class="rm-track">
+          <li class="rm-stop" data-state="done">
+            <button class="rm-head" aria-expanded="false"><span class="rm-step">1</span><span class="rm-when">2020</span><span class="rm-what">Started painting</span></button>
+            <div class="rm-body"><p>My first digital painting, <em>Unstable Concoction</em>. Sci-fi worlds, machines and surreal scenes have been my subject ever since.</p></div>
+          </li>
+          <li class="rm-stop" data-state="done">
+            <button class="rm-head" aria-expanded="false"><span class="rm-step">2</span><span class="rm-when">2024</span><span class="rm-what">Started animating</span></button>
+            <div class="rm-body"><p>Began producing original 2D action short films as an independent animator, and took on commissions for music videos, album covers and character art.</p></div>
+          </li>
+          <li class="rm-stop" data-state="now">
+            <button class="rm-head" aria-expanded="false"><span class="rm-step">3</span><span class="rm-when">2025 – 2029</span><span class="rm-what">B.S. Biology, UC Santa Cruz</span><span class="rm-here">You are here</span></button>
+            <div class="rm-body"><p>Biology major with a Bioinformatics minor. Organic chemistry and lab now; Python and physics next. Dean's Honors List, plus the Irwin Family Project Grant for my film.</p></div>
+          </li>
+          <li class="rm-stop" data-state="next">
+            <button class="rm-head" aria-expanded="false"><span class="rm-step">4</span><span class="rm-when">Next</span><span class="rm-what">Master's degree</span></button>
+            <div class="rm-body"><p>Go deeper into bioinformatics and computational methods, and get hands-on research experience in a lab.</p></div>
+          </li>
+          <li class="rm-stop" data-state="next">
+            <button class="rm-head" aria-expanded="false"><span class="rm-step">5</span><span class="rm-when">Then</span><span class="rm-what">PhD</span></button>
+            <div class="rm-body"><p>Thesis research in the areas I care about most: drug development, genetic engineering, telomere biology, protein science or immunology.</p></div>
+          </li>
+          <li class="rm-stop" data-state="next">
+            <button class="rm-head" aria-expanded="false"><span class="rm-step">6</span><span class="rm-when">The goal</span><span class="rm-what">Postdoc</span></button>
+            <div class="rm-body"><p>Independent research as a postdoctoral scientist, and a path toward leading my own projects.</p></div>
+          </li>
         </ol>
       </div>
     </section>
 
-    <section id="research" class="wrap block">
-      <h2>Research Interests</h2>
-      <ul class="chips">
-        <li>Drug development</li>
-        <li>Genetic engineering</li>
-        <li>Telomere biology</li>
-        <li>Protein science</li>
-        <li>Immunology</li>
-        <li>Bioinformatics &amp; computational biology</li>
-      </ul>
-      <p>I'm especially interested in applying bioinformatics and computational methods to biological questions. My lab training so far: 200+ hours of wet and dry lab coursework across general chemistry, organic chemistry and biology, plus experimental design, data analysis and technical reporting. I'm learning Python on the side.</p>
+    <!-- RESEARCH: words light up as they cross the middle of the screen -->
+    <section class="research" id="research">
+      <div class="wrap">
+        <h2 class="h-xl reveal">Research interests</h2>
+        <ul class="topics" data-topics>
+          <li>Drug development</li>
+          <li>Genetic engineering</li>
+          <li>Telomere biology</li>
+          <li>Protein science</li>
+          <li>Immunology</li>
+          <li>Bioinformatics</li>
+        </ul>
+        <p class="research-note reveal">I'm especially interested in using bioinformatics and computational methods to answer biological questions. So far: 200+ hours of wet and dry lab coursework across general chemistry, organic chemistry and biology, plus experimental design, data analysis and technical reporting. I'm teaching myself Python on the side.</p>
+      </div>
     </section>
 
-    <section id="art" class="wrap block">
-      <h2>Art &amp; Animation</h2>
-
-      <h3>Animation</h3>
-      <div class="anim">
-        <figure class="reel">
-          <video controls preload="none" playsinline poster="media/poster.jpg" src="media/loop.mp4"></video>
-          <figcaption>Short concept film reel (work in progress)</figcaption>
-        </figure>
-        <!-- PLACEHOLDERS: drop animation stills in images/animation/ and swap each
-             <div class="ph"> for <img src="images/animation/your-file.jpg" alt="..."> -->
-        <div class="ph-grid">
-          <div class="ph"><span>Animation still<br>coming soon</span></div>
-          <div class="ph"><span>Storyboard<br>coming soon</span></div>
-          <div class="ph"><span>Character sheet<br>coming soon</span></div>
+    <!-- ART: pinned horizontal gallery (swipe on phones) -->
+    <section class="art" id="art">
+      <div class="wrap art-head">
+        <h2 class="h-xl reveal">Art &amp; animation</h2>
+        <p class="reveal">Digital paintings from 2020 to now. Select one to see it full screen.</p>
+      </div>
+      <div class="hscroll" data-hscroll>
+        <div class="hscroll-pin">
+          <ul class="hscroll-track" data-gallery>
+            <li><button data-full="media/art/wish-upon-a-star-2024.jpg"><img loading="lazy" width="1600" height="800" src="media/art/wish-upon-a-star-2024.jpg" alt="Wish Upon A Star"></button><span>Wish Upon A Star <b>2024</b></span></li>
+            <li><button data-full="media/art/exoplanet-exploration-2023.jpg"><img loading="lazy" width="1179" height="1600" src="media/art/exoplanet-exploration-2023.jpg" alt="Exoplanet Exploration"></button><span>Exoplanet Exploration <b>2023</b></span></li>
+            <li><button data-full="media/art/rocket-district-2024.jpg"><img loading="lazy" width="1600" height="800" src="media/art/rocket-district-2024.jpg" alt="Rocket District"></button><span>Rocket District <b>2024</b></span></li>
+            <li><button data-full="media/art/kaleidoscopic-perception-2022.jpg"><img loading="lazy" width="1600" height="1245" src="media/art/kaleidoscopic-perception-2022.jpg" alt="Kaleidoscopic Perception"></button><span>Kaleidoscopic Perception <b>2022</b></span></li>
+            <li><button data-full="media/art/apc-patrol-2024.jpg"><img loading="lazy" width="1600" height="1067" src="media/art/apc-patrol-2024.jpg" alt="APC Patrol"></button><span>APC Patrol <b>2024</b></span></li>
+            <li><button data-full="media/art/what-my-eyes-have-seen-2023.jpg"><img loading="lazy" width="1296" height="1600" src="media/art/what-my-eyes-have-seen-2023.jpg" alt="What My Eyes Have Seen"></button><span>What My Eyes Have Seen <b>2023</b></span></li>
+            <li><button data-full="media/art/orbital-laser-inbound-2024.jpg"><img loading="lazy" width="1600" height="800" src="media/art/orbital-laser-inbound-2024.jpg" alt="Orbital Laser Inbound"></button><span>Orbital Laser Inbound <b>2024</b></span></li>
+            <li><button data-full="media/art/entropic-intervention-2024.jpg"><img loading="lazy" width="1600" height="1600" src="media/art/entropic-intervention-2024.jpg" alt="Entropic Intervention"></button><span>Entropic Intervention <b>2024</b></span></li>
+            <li><button data-full="media/art/hallowed-spawning-grounds-2022.jpg"><img loading="lazy" width="1600" height="1280" src="media/art/hallowed-spawning-grounds-2022.jpg" alt="Hallowed Spawning Grounds"></button><span>Hallowed Spawning Grounds <b>2022</b></span></li>
+            <li><button data-full="media/art/hairy-rambutan-2023.jpg"><img loading="lazy" width="1054" height="1600" src="media/art/hairy-rambutan-2023.jpg" alt="Hairy Rambutan"></button><span>Hairy Rambutan <b>2023</b></span></li>
+            <li><button data-full="media/art/temple-of-the-snake-2022.jpg"><img loading="lazy" width="1600" height="968" src="media/art/temple-of-the-snake-2022.jpg" alt="Temple Of The Snake"></button><span>Temple Of The Snake <b>2022</b></span></li>
+            <li><button data-full="media/art/supreme-calamity-2021.jpg"><img loading="lazy" width="1600" height="1371" src="media/art/supreme-calamity-2021.jpg" alt="Supreme Calamity"></button><span>Supreme Calamity <b>2021</b></span></li>
+            <li><button data-full="media/art/no-where-left-to-go-2021.jpg"><img loading="lazy" width="1600" height="1422" src="media/art/no-where-left-to-go-2021.jpg" alt="No Where Left To Go"></button><span>No Where Left To Go <b>2021</b></span></li>
+            <li><button data-full="media/art/unstable-concoction-2020.jpg"><img loading="lazy" width="1600" height="1600" src="media/art/unstable-concoction-2020.jpg" alt="Unstable Concoction"></button><span>Unstable Concoction <b>2020</b></span></li>
+          </ul>
         </div>
       </div>
 
-      <h3>Digital paintings</h3>
-      <ul class="gallery">
-        <li><a href="media/art/wish-upon-a-star-2024.jpg"><img loading="lazy" src="media/art/wish-upon-a-star-2024.jpg" alt="Wish Upon A Star (2024)"></a><span>Wish Upon A Star · 2024</span></li>
-        <li><a href="media/art/apc-patrol-2024.jpg"><img loading="lazy" src="media/art/apc-patrol-2024.jpg" alt="APC Patrol (2024)"></a><span>APC Patrol · 2024</span></li>
-        <li><a href="media/art/rocket-district-2024.jpg"><img loading="lazy" src="media/art/rocket-district-2024.jpg" alt="Rocket District (2024)"></a><span>Rocket District · 2024</span></li>
-        <li><a href="media/art/orbital-laser-inbound-2024.jpg"><img loading="lazy" src="media/art/orbital-laser-inbound-2024.jpg" alt="Orbital Laser Inbound (2024)"></a><span>Orbital Laser Inbound · 2024</span></li>
-        <li><a href="media/art/entropic-intervention-2024.jpg"><img loading="lazy" src="media/art/entropic-intervention-2024.jpg" alt="Entropic Intervention (2024)"></a><span>Entropic Intervention · 2024</span></li>
-        <li><a href="media/art/what-my-eyes-have-seen-2023.jpg"><img loading="lazy" src="media/art/what-my-eyes-have-seen-2023.jpg" alt="What My Eyes Have Seen (2023)"></a><span>What My Eyes Have Seen · 2023</span></li>
-        <li><a href="media/art/hairy-rambutan-2023.jpg"><img loading="lazy" src="media/art/hairy-rambutan-2023.jpg" alt="Hairy Rambutan (2023)"></a><span>Hairy Rambutan · 2023</span></li>
-        <li><a href="media/art/exoplanet-exploration-2023.jpg"><img loading="lazy" src="media/art/exoplanet-exploration-2023.jpg" alt="Exoplanet Exploration (2023)"></a><span>Exoplanet Exploration · 2023</span></li>
-        <li><a href="media/art/kaleidoscopic-perception-2022.jpg"><img loading="lazy" src="media/art/kaleidoscopic-perception-2022.jpg" alt="Kaleidoscopic Perception (2022)"></a><span>Kaleidoscopic Perception · 2022</span></li>
-        <li><a href="media/art/hallowed-spawning-grounds-2022.jpg"><img loading="lazy" src="media/art/hallowed-spawning-grounds-2022.jpg" alt="Hallowed Spawning Grounds (2022)"></a><span>Hallowed Spawning Grounds · 2022</span></li>
-        <li><a href="media/art/temple-of-the-snake-2022.jpg"><img loading="lazy" src="media/art/temple-of-the-snake-2022.jpg" alt="Temple Of The Snake (2022)"></a><span>Temple Of The Snake · 2022</span></li>
-        <li><a href="media/art/supreme-calamity-2021.jpg"><img loading="lazy" src="media/art/supreme-calamity-2021.jpg" alt="Supreme Calamity (2021)"></a><span>Supreme Calamity · 2021</span></li>
-        <li><a href="media/art/no-where-left-to-go-2021.jpg"><img loading="lazy" src="media/art/no-where-left-to-go-2021.jpg" alt="No Where Left To Go (2021)"></a><span>No Where Left To Go · 2021</span></li>
-        <li><a href="media/art/unstable-concoction-2020.jpg"><img loading="lazy" src="media/art/unstable-concoction-2020.jpg" alt="Unstable Concoction (2020)"></a><span>Unstable Concoction · 2020</span></li>
-        <li><a href="media/art/generational-clash.jpg"><img loading="lazy" src="media/art/generational-clash.jpg" alt="Generational Clash"></a><span>Generational Clash</span></li>
-        <li><a href="media/art/lady-justice-and-the-united-states-government.jpg"><img loading="lazy" src="media/art/lady-justice-and-the-united-states-government.jpg" alt="Lady Justice and the United States Government"></a><span>Lady Justice and the United States Government</span></li>
-        <li><a href="media/art/img-0047.jpg"><img loading="lazy" src="media/art/img-0047.jpg" alt="Relic"></a><span>Relic</span></li>
-        <li><a href="media/art/spaceminingismyhobby.jpg"><img loading="lazy" src="media/art/spaceminingismyhobby.jpg" alt="Space Mining Is My Hobby"></a><span>Space Mining Is My Hobby</span></li>
-        <li><a href="media/art/illustration2-2.jpg"><img loading="lazy" src="media/art/illustration2-2.jpg" alt="Illustration 2"></a><span>Illustration 2</span></li>
-        <li><a href="media/art/img-0004.jpg"><img loading="lazy" src="media/art/img-0004.jpg" alt="Untitled 01"></a><span>Untitled 01</span></li>
-        <li><a href="media/art/img-0046.jpg"><img loading="lazy" src="media/art/img-0046.jpg" alt="Untitled 02"></a><span>Untitled 02</span></li>
-        <li><a href="media/art/img-0173.jpg"><img loading="lazy" src="media/art/img-0173.jpg" alt="Untitled 03"></a><span>Untitled 03</span></li>
-        <!-- PLACEHOLDER: new paintings go in media/art/ - copy one <li> above and change both paths. -->
-        <li class="ph"><span>Next piece<br>coming soon</span></li>
-      </ul>
+      <div class="wrap">
+        <h3 class="h-md reveal">More work</h3>
+        <ul class="grid" data-gallery>
+          <li><button data-full="media/art/generational-clash.jpg"><img loading="lazy" width="1400" height="1600" src="media/art/generational-clash.jpg" alt="Generational Clash"></button><span>Generational Clash</span></li>
+          <li><button data-full="media/art/lady-justice-and-the-united-states-government.jpg"><img loading="lazy" width="1600" height="900" src="media/art/lady-justice-and-the-united-states-government.jpg" alt="Lady Justice and the United States Government"></button><span>Lady Justice and the United States Government</span></li>
+          <li><button data-full="media/art/img-0047.jpg"><img loading="lazy" width="1188" height="1600" src="media/art/img-0047.jpg" alt="Relic"></button><span>Relic</span></li>
+          <li><button data-full="media/art/spaceminingismyhobby.jpg"><img loading="lazy" width="1600" height="900" src="media/art/spaceminingismyhobby.jpg" alt="Space Mining Is My Hobby"></button><span>Space Mining Is My Hobby</span></li>
+          <li><button data-full="media/art/illustration2-2.jpg"><img loading="lazy" width="1600" height="900" src="media/art/illustration2-2.jpg" alt="Illustration 2"></button><span>Illustration 2</span></li>
+          <li><button data-full="media/art/img-0004.jpg"><img loading="lazy" width="1600" height="1118" src="media/art/img-0004.jpg" alt="Untitled 01"></button><span>Untitled 01</span></li>
+          <li><button data-full="media/art/img-0046.jpg"><img loading="lazy" width="1600" height="1214" src="media/art/img-0046.jpg" alt="Untitled 02"></button><span>Untitled 02</span></li>
+          <li><button data-full="media/art/img-0173.jpg"><img loading="lazy" width="1600" height="1150" src="media/art/img-0173.jpg" alt="Untitled 03"></button><span>Untitled 03</span></li>
+          <!-- New paintings: put the file in media/art/ and copy one <li> above. -->
+        </ul>
+
+        <h3 class="h-md reveal">Animation</h3>
+        <p class="anim-lede reveal">Six-second previews from the animatic of my current action short. The finished films live on my YouTube channel.</p>
+        <div class="clips reveal" data-clips>
+          <figure class="clip"><video muted loop playsinline preload="none" poster="media/clips/clip01.jpg" src="media/clips/clip01.mp4" aria-label="Command net"></video><figcaption>Command net</figcaption></figure>
+          <figure class="clip"><video muted loop playsinline preload="none" poster="media/clips/clip06.jpg" src="media/clips/clip06.mp4" aria-label="Wake up"></video><figcaption>Wake up</figcaption></figure>
+          <figure class="clip"><video muted loop playsinline preload="none" poster="media/clips/clip10.jpg" src="media/clips/clip10.mp4" aria-label="The chase"></video><figcaption>The chase</figcaption></figure>
+          <figure class="clip"><video muted loop playsinline preload="none" poster="media/clips/clip11.jpg" src="media/clips/clip11.mp4" aria-label="Close quarters"></video><figcaption>Close quarters</figcaption></figure>
+        </div>
+        <a class="yt reveal" href="https://www.youtube.com/@callmejacky" target="_blank" rel="noopener noreferrer">
+          <img loading="lazy" src="media/poster.jpg" alt="">
+          <span class="yt-copy"><span class="yt-handle">@callmejacky</span><span class="h-lg">Watch the full films on YouTube</span><span class="btn btn-amber">Open my channel</span></span>
+        </a>
+      </div>
+      </div>
     </section>
 
-    <section id="contact" class="wrap block">
-      <h2>Contact</h2>
-      <p>The best way to reach me is on LinkedIn.</p>
-      <p><a class="btn" href="https://www.linkedin.com/in/jerry-yu-b00b67341/" target="_blank" rel="noopener noreferrer">Message me on LinkedIn</a></p>
+    <!-- 3D ROOM teaser: tilts toward the pointer -->
+    <section class="room wrap">
+      <a class="room-card" href="desk/" data-tilt>
+        <img loading="lazy" src="media/poster.jpg" alt="">
+        <span class="room-copy">
+          <span class="h-lg">Step into my studio</span>
+          <span>A rainy 3D room with a working desktop on the desk: my reel, paintings, CV and a drawing app you can try.</span>
+          <span class="btn btn-amber">Enter the 3D studio</span>
+        </span>
+      </a>
+    </section>
+
+    <section class="contact wrap" id="contact">
+      <h2 class="h-xl reveal">Contact</h2>
+      <p class="reveal">The best way to reach me is a message on LinkedIn. For animation, follow the channel.</p>
+      <a class="contact-link reveal" href="https://www.linkedin.com/in/jerry-yu-b00b67341/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      <a class="contact-link reveal" href="https://www.youtube.com/@callmejacky" target="_blank" rel="noopener noreferrer">YouTube</a>
     </section>
   </main>
 
-  <footer class="wrap foot">
+  <footer class="foot wrap">
     <p>&copy; 2026 Jerry Yu. All artwork is my own; please don't reuse it without permission.</p>
-    <p><a href="desk/">Visit the 3D dorm room</a></p>
+    <a href="desk/">3D studio</a>
   </footer>
+
+  <div class="lightbox" data-lightbox hidden>
+    <button class="lb-close" data-lb-close aria-label="Close">Close</button>
+    <button class="lb-nav lb-prev" data-lb-prev aria-label="Previous painting">&#8249;</button>
+    <figure><img alt=""><figcaption></figcaption></figure>
+    <button class="lb-nav lb-next" data-lb-next aria-label="Next painting">&#8250;</button>
+  </div>
 </body>
 </html>
