@@ -461,3 +461,19 @@ html::-webkit-scrollbar { display: none; width: 0; height: 0; }
   background: linear-gradient(180deg, rgba(11, 12, 17, 0), var(--space-black)); opacity: var(--t, 0); }
 .space canvas { -webkit-mask-image: linear-gradient(180deg, transparent, #000 260px); mask-image: linear-gradient(180deg, transparent, #000 260px); }
 .animation { --pane: linear-gradient(180deg, rgba(11, 12, 17, 0), rgba(11, 12, 17, 0) 220px, rgba(255, 255, 255, .025) 420px, rgba(11, 12, 17, .2)); }
+
+/* ---------- glitch to black: Research tears, colour-splits and drops into the dark; the art transition rises out of it.
+   site.js builds .glitch and drives --veil (black), --gi (glitch strength) and each bar's position. ---------- */
+.glitch { position: fixed; inset: 0; z-index: 45; pointer-events: none; visibility: hidden; }
+.glitch.on { visibility: visible; }
+.gl-veil { position: absolute; inset: 0; background: #000; opacity: var(--veil, 0); }
+.gl-scan { position: absolute; inset: 0; opacity: calc(var(--gi, 0) * .55);
+  background: repeating-linear-gradient(180deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 3px); mix-blend-mode: overlay; }
+.gl-bar { position: absolute; left: -5%; right: -5%; top: var(--by, 0); height: var(--bh, 4vh); opacity: var(--bo, 0);
+  transform: translateX(var(--bx, 0px)); background: var(--bc, rgba(0, 0, 0, .3));
+  backdrop-filter: hue-rotate(var(--bhue, 90deg)) saturate(3) contrast(1.4); -webkit-backdrop-filter: hue-rotate(var(--bhue, 90deg)) saturate(3) contrast(1.4);
+  border-top: 1px solid rgba(0, 240, 255, .55); border-bottom: 1px solid rgba(255, 40, 120, .55); }
+.research.glitching { transform: translateX(var(--gx, 0px)) skewX(var(--gs, 0deg));
+  filter: drop-shadow(calc(var(--gi, 0) * 6px) 0 rgba(255, 30, 90, .75)) drop-shadow(calc(var(--gi, 0) * -6px) 0 rgba(0, 230, 255, .75)); }
+@media (prefers-reduced-motion: reduce) { .glitch { display: none; } }
+.cine.pre .cine-frame, .cine.pre .cine-intro, .cine.pre .cine-steps { opacity: 0; }

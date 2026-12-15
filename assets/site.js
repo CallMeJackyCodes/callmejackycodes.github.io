@@ -227,10 +227,10 @@
     if (!target) return;
     e.preventDefault();
     const isShow = target.hasAttribute('data-cine');
-    const endY = () => pageY(target) + (target.offsetHeight - innerHeight) * .97;    // transition finished, title showing
+    const endY = () => pageY(target) + (target.offsetHeight - innerHeight) * .995;    // transition finished, title showing
     if (reduced) { scrollTo(0, isShow ? endY() : pageY(target)); history.replaceState(null, '', '#' + target.id); return; }
     const toTop = () => [pageY(target), Math.min(1600, 700 + Math.abs(pageY(target) - scrollY) * .15)];
-    glide(isShow ? [toTop, () => [endY(), 5200]] : [toTop], '#' + target.id);
+    glide(isShow ? [toTop, () => [endY(), 6000]] : [toTop], '#' + target.id);
   }));
 
   if (reduced) {         // no scroll-linked motion: show the roadmap's finished state
@@ -247,6 +247,53 @@
   const navLinks = $$('.nav-links a').map((a) => [a, $(a.getAttribute('href'))]);
   const cine = $('[data-cine]'), cineSteps = cine ? $$('.cine-steps li', cine) : [];
   if (cine) $$('img', cine).forEach((img) => { img.loading = 'eager'; });   // ready before the scroll reaches it
+
+  // glitch layer: black veil, scanlines and colour-shifted slices that jump around while active
+  const research = $('#research');
+  let glitch = null, glitchBars = [], gState = { veil: 0, gi: 0 }, gLoop = 0;
+  if (cine) {
+    glitch = document.createElement('div'); glitch.className = 'glitch'; glitch.setAttribute('aria-hidden', 'true');
+    const veilEl = document.createElement('div'); veilEl.className = 'gl-veil';
+    const scan = document.createElement('div'); scan.className = 'gl-scan';
+    for (let i = 0; i < 7; i++) { const b = document.createElement('div'); b.className = 'gl-bar'; glitchBars.push(b); }
+    glitch.append(veilEl, ...glitchBars, scan); document.body.append(glitch);
+  }
+  const tintCols = ['rgba(0,230,255,.10)', 'rgba(255,30,110,.10)', 'rgba(0,0,0,.35)', 'rgba(168,228,255,.08)', 'rgba(0,0,0,.6)'];
+  const shuffleGlitch = () => {                       // new random tear pattern; runs ~every 70ms while glitching
+    const gi = gState.gi;
+    glitchBars.forEach((b) => {
+      const show = Math.random() < gi * .9;
+      set(b, '--bo', show ? (.5 + Math.random() * .5).toFixed(2) : '0');
+      if (!show) return;
+      set(b, '--by', (Math.random() * 96).toFixed(1) + 'vh');
+      set(b, '--bh', (.6 + Math.random() * Math.random() * 14).toFixed(1) + 'vh');
+      set(b, '--bx', ((Math.random() - .5) * 120 * gi).toFixed(0) + 'px');
+      set(b, '--bhue', (Math.random() * 300 - 150).toFixed(0) + 'deg');
+      set(b, '--bc', tintCols[(Math.random() * tintCols.length) | 0]);
+    });
+    if (research) {
+      const jolt = Math.random() < .35;
+      set(research, '--gx', (jolt ? (Math.random() - .5) * 26 * gi : 0).toFixed(1) + 'px');
+      set(research, '--gs', (jolt ? (Math.random() - .5) * 4 * gi : 0).toFixed(2) + 'deg');
+    }
+  };
+  const glitchSet = (veil, gi) => {
+    gState = { veil, gi };
+    set(glitch, '--veil', veil.toFixed(3)); set(glitch, '--gi', gi.toFixed(3));
+    if (research) set(research, '--gi', gi.toFixed(3));
+    const active = veil > .001 || gi > .01;
+    glitch.classList.toggle('on', active);
+    if (research) research.classList.toggle('glitching', gi > .02);
+    if (gi > .01 && !gLoop) {
+      let last = 0;
+      const loop = (now) => {
+        if (gState.gi <= .01) { gLoop = 0; glitchBars.forEach((b) => set(b, '--bo', '0')); return; }
+        if (now - last > 70) { last = now; shuffleGlitch(); }
+        gLoop = requestAnimationFrame(loop);
+      };
+      gLoop = requestAnimationFrame(loop);
+    }
+  };
   let hsMax = 0, wide = true;
 
   // ---- paragraphs: words slide up and light in as the paragraph scrolls into view ----
@@ -317,6 +364,24 @@
       wp.words.forEach((w, i) => w.classList.toggle('on', i < n));
     });
 
+    // glitch to black between Research and the art transition
+    if (cine && glitch) {
+      const r = cine.getBoundingClientRect();
+      const ease = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+      let veil = 0, gi = 0;
+      if (r.top > 0 && r.top < vh) {                     // Research leaving: tear, split, fall to black
+        const g = clamp((vh - r.top) / vh);
+        veil = ease(clamp((g - .22) / .7));
+        gi = Math.sin(Math.PI * clamp((g - .12) / .86));
+      } else if (r.top <= 0) {                            // pinned: the painting rises out of the dark
+        const p = clamp(-r.top / Math.max(1, r.height - vh));
+        veil = 1 - ease(clamp(p / .07));
+        gi = clamp(1 - p / .05) * .55;
+      }
+      cine.classList.toggle("pre", r.top > 0);         // painting stays hidden until the screen is black
+      glitchSet(veil, gi);
+    }
+
     // cinematic transition: sketch -> colour wipe -> final wipe -> grow to full screen -> title
     if (cine) {
       const r = cine.getBoundingClientRect();
@@ -325,7 +390,7 @@
         const seg = (a, b) => clamp((p - a) / (b - a));
         const ease = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
         const z1 = ease(seg(.04, .8)), Z0 = innerWidth < 760 ? 2.6 : 3.4;   // zoom: detail -> whole painting
-        const c = ease(seg(.1, .34)), f = ease(seg(.4, .64)), t = ease(seg(.82, .95));
+        const c = ease(seg(.1, .34)), f = ease(seg(.4, .64)), t = ease(seg(.9, .99));   // the title lands late, after the painting has fully opened up
         const w = c < 1 ? c : f, wo = (c > 0 && c < 1) || (f > 0 && f < 1) ? 1 : 0;
         set(cine, '--z', (Z0 - (Z0 - 1) * z1).toFixed(4)); set(cine, '--z1', z1.toFixed(4));
         set(cine, '--c', c.toFixed(4)); set(cine, '--f', f.toFixed(4)); set(cine, '--t', t.toFixed(4));
