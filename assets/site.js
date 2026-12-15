@@ -40,7 +40,7 @@
   });
 
   // ---- roadmap: click to expand ----------------------------------------------------
-  const stops = $$('.rm-stop');
+  const stops = $$('.rm-stop'), nowIdx = stops.findIndex((s) => s.dataset.state === 'now');
   stops.forEach((s) => $('.rm-head', s).addEventListener('click', () => {
     const open = !s.classList.contains('open');
     s.classList.toggle('open', open);
@@ -209,9 +209,15 @@
       const r = roadmap.getBoundingClientRect();
       const p = clamp((vh * .6 - r.top) / r.height);
       set(roadmap, '--rm', p.toFixed(4));
+      if (nowIdx >= 0) {     // where the "now" circle's centre sits along the track (0..1): solid line before it, outline after
+        const nr = $('.rm-step', stops[nowIdx]).getBoundingClientRect();
+        set(roadmap, '--rn', clamp((nr.top + nr.height / 2 - r.top - 10) / (r.height - 20)).toFixed(4));
+      }
       let cur = -1;
       stops.forEach((s, i) => { const on = s.getBoundingClientRect().top < vh * .6; s.classList.toggle('passed', on); if (on) cur = i; });
-      // the stop the line has reached stays bright; each one before it gets fainter (2 back is dimmer than 1 back)
+      // the stop the line has reached stays bright; each one before it gets fainter (2 back is dimmer than 1 back).
+      // Fading stops at "now": once the B.S. is reached it stays the brightest, and future stops never dim it.
+      if (nowIdx >= 0) cur = Math.min(cur, nowIdx);
       stops.forEach((s, i) => set(s, '--fade-p', i < cur ? Math.max(.18, 1 - (cur - i) * .32).toFixed(2) : '1'));
     }
 

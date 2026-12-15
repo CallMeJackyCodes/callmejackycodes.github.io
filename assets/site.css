@@ -383,3 +383,15 @@ body::before { content: ""; position: fixed; inset: -15%; z-index: -2; pointer-e
   transition: filter .5s var(--ease), color .4s, background .4s, border-color .4s; }
 .rm-stop[data-state="now"].passed .rm-step { box-shadow: 0 0 0 5px var(--night), 0 0 0 10px rgba(243, 166, 74, calc(.18 * var(--fade))); }
 .rm-when, .rm-what, .rm-here, .rm-body { opacity: var(--fade); transition: opacity .5s var(--ease), color .4s, grid-template-rows .5s var(--ease); }
+
+/* roadmap past vs future: solid line and filled circles up to "now" (years that happened);
+   after that only outlines, which light up as you scroll but never fill (the incomplete future).
+   site.js sets --rm (scroll progress) and --rn (where the "now" circle sits on the track). */
+.rm-track::after { height: calc(min(var(--rm, 0), var(--rn, 1)) * (100% - 20px)); }
+.rm-future { position: absolute; z-index: 0; left: 14px; width: 5px; padding: 0; border-radius: 3px; list-style: none; box-sizing: border-box;
+  top: calc(10px + var(--rn, 1) * (100% - 20px)); height: calc(max(0, var(--rm, 0) - var(--rn, 1)) * (100% - 20px));
+  border: 1.5px solid var(--ice); background: var(--night); box-shadow: 0 0 12px rgba(168, 228, 255, .35); }
+.rm-stop[data-state="next"] .rm-step,
+.rm-stop[data-state="next"].passed .rm-step { background: var(--night); color: var(--muted); border-color: rgba(168, 228, 255, .22); }
+.rm-stop[data-state="next"].passed .rm-step { color: var(--ice); border-color: var(--ice); box-shadow: 0 0 0 5px var(--night), 0 0 14px rgba(168, 228, 255, .45); }
+.rm-stop[data-state="next"].passed .rm-what { color: var(--text); }
