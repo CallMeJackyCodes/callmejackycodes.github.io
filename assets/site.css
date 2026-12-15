@@ -256,3 +256,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .game-more a { color: var(--glass); }
 @media (max-width: 520px) { .clips { grid-template-columns: 1fr; } .clip, .clip:first-child { grid-column: auto; } }
 @media (max-width: 760px) { .animation, .game { padding-top: 110px; } }
+
+/* ---------- paragraphs: sliding word reveal (scroll-linked, set up by site.js) ---------- */
+.words .wd { display: inline-block; opacity: .14; transform: translate3d(0, .5em, 0); filter: blur(3px);
+  transition: opacity .55s var(--ease), transform .7s var(--ease), filter .55s var(--ease); }
+.words .wd.on { opacity: 1; transform: none; filter: none; }
+.about { padding-top: 140px; }
+@media (max-width: 760px) { .about { padding-top: 110px; } }
