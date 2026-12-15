@@ -5,7 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0e0b1f">
+  <meta name="theme-color" content="#05070d">
   <title>Jerry's Portfolio | Jerry Yu: biology, art &amp; animation</title>
   <meta name="description" content="Jerry Yu: UC Santa Cruz biology student (bioinformatics minor), digital artist and 2D animator. Roadmap, research interests, paintings and animation.">
   <link rel="stylesheet" href="assets/site.css">
@@ -167,6 +167,24 @@
       </a>
     </section>
 
+    <!-- 3D STUDIO: tablet with a live, draggable mini model of the room -->
+    <section class="studio wrap" id="studio">
+      <div class="tablet reveal">
+        <span class="tablet-cam" aria-hidden="true"></span>
+        <div class="tablet-screen">
+          <div class="tablet-3d" data-studio3d>
+            <img class="tablet-poster" src="media/poster.jpg" alt="" loading="lazy">
+            <span class="tablet-hint">Drag to look around</span>
+          </div>
+          <div class="tablet-copy">
+            <h2 class="h-lg">Step into my 3D studio</h2>
+            <p>The room where the films and paintings get made, rebuilt in 3D. Sit at the desk and use the computer: watch the reel, browse my art and CV, sketch in the drawing app, or play Below the Iceberg.</p>
+            <a class="btn btn-ice" href="desk/">Step into my 3D studio</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ART: pinned horizontal gallery (swipe on phones) -->
     <section class="art" id="art">
       <div class="wrap art-head">
@@ -221,18 +239,6 @@
           <span class="btn btn-amber">Play the game</span></span>
       </a>
       <p class="game-more reveal"><a href="below-the-iceberg/">How to play, packs and more</a></p>
-    </section>
-
-    <!-- 3D ROOM teaser: tilts toward the pointer -->
-    <section class="room wrap">
-      <a class="room-card" href="desk/" data-tilt>
-        <img loading="lazy" src="media/poster.jpg" alt="">
-        <span class="room-copy">
-          <span class="h-lg">Step into my studio</span>
-          <span>A rainy 3D room with a working desktop on the desk: my reel, paintings, CV, a drawing app, and Below the Iceberg to play.</span>
-          <span class="btn btn-amber">Enter the 3D studio</span>
-        </span>
-      </a>
     </section>
 
     <section class="contact wrap" id="contact">

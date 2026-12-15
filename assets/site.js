@@ -80,6 +80,17 @@
     if (e.key === 'ArrowRight') show(cur + 1);
   });
 
+  // ---- 3D studio tablet: load the mini model (and three.js) only when the card is close --------
+  const s3 = $('[data-studio3d]');
+  if (s3 && 'IntersectionObserver' in window) {
+    const lio = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      lio.disconnect();
+      import('./studio3d.js').then((m) => m.mount(s3, { reduced })).catch(() => {});   // poster stays if it fails
+    }, { rootMargin: '700px 0px' });
+    lio.observe(s3);
+  }
+
   // ---- 3D room card tilts toward the pointer ---------------------------------------
   const card = $('[data-tilt]');
   if (card && !reduced && matchMedia('(hover: hover)').matches) {
