@@ -477,3 +477,6 @@ html::-webkit-scrollbar { display: none; width: 0; height: 0; }
   filter: drop-shadow(calc(var(--gi, 0) * 6px) 0 rgba(255, 30, 90, .75)) drop-shadow(calc(var(--gi, 0) * -6px) 0 rgba(0, 230, 255, .75)); }
 @media (prefers-reduced-motion: reduce) { .glitch { display: none; } }
 .cine.pre .cine-frame, .cine.pre .cine-intro, .cine.pre .cine-steps { opacity: 0; }
+/* switch: while "early" the painting's frame is fixed full-screen above Research until the sticky pin takes over */
+.cine.early .cine-pin { position: fixed; top: 0; left: 0; right: 0; height: 100vh; z-index: 40; }
+.cine.hold .cine-pin { visibility: hidden; }
