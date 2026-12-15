@@ -102,6 +102,44 @@
     card.addEventListener('pointerleave', () => { set(card, '--rx', 0); set(card, '--ry', 0); });
   }
 
+  // ---- frosted glass scroll slider (replaces the browser's page scrollbar on mouse devices) ----
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const bar = document.createElement('div'), thumb = document.createElement('div');
+    bar.className = 'glass-scroll'; thumb.className = 'glass-thumb';
+    bar.setAttribute('aria-hidden', 'true');        // keyboard and wheel scrolling stay native
+    bar.append(thumb); document.body.append(bar);
+    let hideT = 0, dragging = null;
+    const metrics = () => {
+      const docH = document.documentElement.scrollHeight, vh = innerHeight, track = bar.clientHeight;
+      const h = Math.max(44, track * vh / docH);
+      return { docH, vh, track, h, max: Math.max(1, docH - vh) };
+    };
+    const draw = () => {
+      const m = metrics();
+      bar.hidden = m.docH <= m.vh + 2;
+      set(thumb, '--gh', m.h.toFixed(1) + 'px');
+      set(thumb, '--gy', ((scrollY / m.max) * (m.track - m.h)).toFixed(1) + 'px');
+    };
+    const flash = () => { bar.classList.add('show'); clearTimeout(hideT); hideT = setTimeout(() => bar.classList.remove('show'), 1300); };
+    addEventListener('scroll', () => { requestAnimationFrame(draw); flash(); }, { passive: true });
+    addEventListener('resize', draw);
+    new ResizeObserver(draw).observe(document.body);
+    addEventListener('mousemove', (e) => { if (e.clientX > innerWidth - 36) flash(); }, { passive: true });
+    thumb.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); thumb.setPointerCapture(e.pointerId);
+      dragging = { y: e.clientY, s: scrollY }; bar.classList.add('drag');
+      document.documentElement.style.scrollBehavior = 'auto';
+    });
+    thumb.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const m = metrics();
+      scrollTo(0, dragging.s + (e.clientY - dragging.y) * m.max / Math.max(1, m.track - m.h));
+    });
+    const endDrag = () => { if (!dragging) return; dragging = null; bar.classList.remove('drag'); document.documentElement.style.scrollBehavior = ''; flash(); };
+    thumb.addEventListener('pointerup', endDrag); thumb.addEventListener('pointercancel', endDrag);
+    draw(); flash();
+  }
+
   // ---- hero buttons: guided scrolling ------------------------------------------------
   // "About me" eases down to the About section. "Portfolio" eases to the Animation & Art
   // transition, then keeps scrolling slowly through it so the painting zooms out and the

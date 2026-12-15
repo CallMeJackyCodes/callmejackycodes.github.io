@@ -411,3 +411,23 @@ body::before { content: ""; position: fixed; inset: -15%; z-index: -2; pointer-e
   .hero-cta .btn, .hero-cta .btn-3d { justify-content: center; padding-inline: 14px; font-size: 15px; white-space: nowrap; }
   .hero-cta .btn-3d { grid-column: 1 / -1; margin-left: 0; }
 }
+
+/* ---------- scrollbars: the page's own bar is hidden and replaced by a floating frosted-glass slider
+   (site.js builds .glass-scroll) that sits over the page with no gutter. Inner scroll areas get a thin glass thumb. ---------- */
+html { scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.glass-scroll { position: fixed; z-index: 90; top: 10px; bottom: 10px; right: 5px; width: 10px; border-radius: 999px; pointer-events: none;
+  opacity: 0; transition: opacity .5s var(--ease), width .25s var(--ease); }
+.glass-scroll.show, .glass-scroll:hover, .glass-scroll.drag { opacity: 1; }
+.glass-scroll:hover, .glass-scroll.drag { width: 14px; }
+.glass-thumb { position: absolute; left: 0; right: 0; top: 0; min-height: 44px; border-radius: 999px; pointer-events: auto; cursor: grab; touch-action: none;
+  transform: translateY(var(--gy, 0px)); height: var(--gh, 60px);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(168, 228, 255, .14) 45%, rgba(29, 79, 143, .3));
+  backdrop-filter: blur(12px) saturate(160%); -webkit-backdrop-filter: blur(12px) saturate(160%);
+  border: 1px solid rgba(168, 228, 255, .45); box-shadow: 0 6px 24px -6px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 18px -4px rgba(168, 228, 255, .45); }
+.glass-scroll.drag .glass-thumb { cursor: grabbing; background-color: rgba(168, 228, 255, .2); }
+@media (hover: none), (pointer: coarse) { .glass-scroll { display: none; } html { scrollbar-width: auto; } html::-webkit-scrollbar { display: initial; } }
+::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; background-color: rgba(168, 228, 255, .3);
+  box-shadow: inset 0 0 0 1px rgba(168, 228, 255, .35); }
