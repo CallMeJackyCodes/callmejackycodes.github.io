@@ -277,6 +277,21 @@
       set(research, '--gs', (jolt ? (Math.random() - .5) * 4 * gi : 0).toFixed(2) + 'deg');
     }
   };
+  // the switch: ~0.7 s. Glitch builds and a black flash peaks at 40%; the swap happens under the black, then it clears.
+  let artWanted = null, artShown = false, switchRun = 0;
+  const playSwitch = () => {
+    const run = ++switchRun, t0 = performance.now(), D = 700;
+    const easeS = (x) => x * x * (3 - 2 * x);
+    const tick = (now) => {
+      if (run !== switchRun) return;
+      const k = Math.min(1, (now - t0) / D);
+      const veil = k < .4 ? easeS(k / .4) : 1 - easeS((k - .4) / .6);
+      if (k >= .4 && artShown !== artWanted) { artShown = artWanted; onScroll(); }   // swap under full black
+      glitchSet(veil * .96, Math.sin(Math.PI * k) * .85);
+      if (k < 1) requestAnimationFrame(tick); else glitchSet(0, 0);
+    };
+    requestAnimationFrame(tick);
+  };
   const glitchSet = (veil, gi) => {
     gState = { veil, gi };
     set(glitch, '--veil', veil.toFixed(3)); set(glitch, '--gi', gi.toFixed(3));
@@ -365,21 +380,16 @@
     });
 
     // glitch to black between Research and the art transition
+    // A quick timed glitch (not a long scroll) swaps the whole screen between Research and the painting.
+    // Once the art section's top passes the middle of the screen the switch fires; the painting's frame
+    // pins early (fixed in the exact spot where it would pin anyway), so the screen shows one or the other.
     if (cine && glitch) {
       const r = cine.getBoundingClientRect();
-      const ease = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-      let veil = 0, gi = 0;
-      if (r.top > 0 && r.top < vh) {                     // Research leaving: tear, split, fall to black
-        const g = clamp((vh - r.top) / vh);
-        veil = ease(clamp((g - .22) / .7));
-        gi = Math.sin(Math.PI * clamp((g - .12) / .86));
-      } else if (r.top <= 0) {                            // pinned: the painting rises out of the dark
-        const p = clamp(-r.top / Math.max(1, r.height - vh));
-        veil = 1 - ease(clamp(p / .07));
-        gi = clamp(1 - p / .05) * .55;
-      }
-      cine.classList.toggle("pre", r.top > 0);         // painting stays hidden until the screen is black
-      glitchSet(veil, gi);
+      const want = r.top < vh * .5;
+      if (artWanted === null) { artWanted = artShown = want; }          // first frame: no animation
+      else if (want !== artWanted) { artWanted = want; playSwitch(); }
+      cine.classList.toggle('early', artShown && r.top > 0);
+      cine.classList.toggle('hold', !artShown && r.top > 0);           // not switched yet: keep the painting out of view
     }
 
     // cinematic transition: sketch -> colour wipe -> final wipe -> grow to full screen -> title
