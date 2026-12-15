@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://callmejackycodes.github.io/below-the-iceberg/sitemap.xml
