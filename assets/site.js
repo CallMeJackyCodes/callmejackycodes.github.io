@@ -105,6 +105,31 @@
   const navLinks = $$('.nav-links a').map((a) => [a, $(a.getAttribute('href'))]);
   let hsMax = 0, wide = true;
 
+  // ---- paragraphs: words slide up and light in as the paragraph scrolls into view ----
+  // Splits each text node into word <span>s with DOM calls (no innerHTML); inline tags like <em> are kept.
+  const PARAS = '.about-copy p, .kit p, .roadmap-lede, .rm-body p, .anim-lede, .research-note, .art-head p, .contact > p';
+  const wordParas = $$(PARAS).map((p) => {
+    p.classList.remove('reveal');
+    const words = [];
+    const walk = (node) => {
+      [...node.childNodes].forEach((n) => {
+        if (n.nodeType === 1) { walk(n); return; }
+        if (n.nodeType !== 3 || !n.textContent.trim()) return;
+        const frag = document.createDocumentFragment();
+        n.textContent.split(/(\s+)/).forEach((part) => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { frag.append(part); return; }
+          const w = document.createElement('span'); w.className = 'wd'; w.textContent = part;
+          frag.append(w); words.push(w);
+        });
+        n.replaceWith(frag);
+      });
+    };
+    walk(p);
+    p.classList.add('words');
+    return { p, words, n: -1 };
+  });
+
   function layout() {
     wide = innerWidth > 900;
     if (hs && track) {
@@ -136,6 +161,17 @@
       const n = Math.round(p * words.length);
       words.forEach((w, i) => w.classList.toggle('on', i < n));
     }
+
+    // paragraphs: reveal words from the first to the last as the paragraph rises up the screen
+    wordParas.forEach((wp) => {
+      const r = wp.p.getBoundingClientRect();
+      if (r.top > vh * 1.5) return;        // far below: leave as is (paragraphs above resolve to fully lit)
+      const p = clamp((vh * .95 - r.top) / (vh * .45 + r.height * .5));
+      const n = Math.ceil(p * wp.words.length);
+      if (n === wp.n) return;
+      wp.n = n;
+      wp.words.forEach((w, i) => w.classList.toggle('on', i < n));
+    });
 
     // roadmap: progress line fills as you scroll past each stop
     if (roadmap) {
