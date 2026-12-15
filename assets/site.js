@@ -209,7 +209,10 @@
       const r = roadmap.getBoundingClientRect();
       const p = clamp((vh * .6 - r.top) / r.height);
       set(roadmap, '--rm', p.toFixed(4));
-      stops.forEach((s) => { const sr = s.getBoundingClientRect(); s.classList.toggle('passed', sr.top < vh * .6); });
+      let cur = -1;
+      stops.forEach((s, i) => { const on = s.getBoundingClientRect().top < vh * .6; s.classList.toggle('passed', on); if (on) cur = i; });
+      // the stop the line has reached stays bright; each one before it gets fainter (2 back is dimmer than 1 back)
+      stops.forEach((s, i) => set(s, '--fade-p', i < cur ? Math.max(.18, 1 - (cur - i) * .32).toFixed(2) : '1'));
     }
 
     // research: the topic closest to the middle of the screen lights up

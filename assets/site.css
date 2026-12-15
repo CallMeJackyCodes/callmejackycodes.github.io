@@ -373,3 +373,13 @@ body::before { content: ""; position: fixed; inset: -15%; z-index: -2; pointer-e
   .tablet-copy { background: none; }
 }
 @media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
+
+/* roadmap: the progress line runs underneath the numbered circles, and stops fade the further behind you they are.
+   site.js sets --fade-p per stop; circles dim by darkening (they stay solid so the line never shows through). */
+.rm-track::before, .rm-track::after { z-index: 0; }
+.rm-stop { z-index: 1; --fade: var(--fade-p, 1); }
+.rm-stop:hover, .rm-stop:focus-within { --fade: 1; }
+.rm-step { z-index: 1; box-shadow: 0 0 0 5px var(--night); filter: brightness(calc(.3 + .7 * var(--fade))) saturate(calc(.4 + .6 * var(--fade)));
+  transition: filter .5s var(--ease), color .4s, background .4s, border-color .4s; }
+.rm-stop[data-state="now"].passed .rm-step { box-shadow: 0 0 0 5px var(--night), 0 0 0 10px rgba(243, 166, 74, calc(.18 * var(--fade))); }
+.rm-when, .rm-what, .rm-here, .rm-body { opacity: var(--fade); transition: opacity .5s var(--ease), color .4s, grid-template-rows .5s var(--ease); }
