@@ -251,3 +251,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #06070b; fon
 .hud-back:hover { transform: translateX(-3px); box-shadow: 0 10px 30px -8px rgba(243, 166, 74, .9); }
 .hud-back:focus-visible { outline: 2px solid #6fd9bd; outline-offset: 3px; }
 @media (max-width: 640px) { .hud-name { display: none; } }
+.gamewin { display: flex; flex-direction: column; background: #041a2e; }
+.gamewin iframe { flex: 1; width: 100%; border: 0; background: #041a2e; }
