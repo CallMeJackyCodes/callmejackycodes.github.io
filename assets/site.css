@@ -135,7 +135,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .topics { list-style: none; margin: 0 0 48px; padding: 0; }
 .topics li { font: 800 clamp(40px, 8vw, 120px)/1.02 var(--display); letter-spacing: -.05em; color: rgba(241, 237, 255, .1);
   transition: color .6s var(--ease), transform .6s var(--ease); transform-origin: left center; }
-.topics li.lit { color: transparent; background: linear-gradient(90deg, var(--glass), #a8a0ff 55%, var(--coral)); -webkit-background-clip: text; background-clip: text; transform: translateX(14px); }
+.topics li.lit { color: transparent; background: linear-gradient(90deg, var(--glass), var(--ice)); -webkit-background-clip: text; background-clip: text; transform: translateX(14px); }
 .research-note { max-width: 62ch; color: #d3e2f2; }
 
 /* ---------- art: pinned horizontal gallery ---------- */

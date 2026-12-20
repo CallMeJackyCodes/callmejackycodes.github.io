@@ -7,7 +7,6 @@ is modelled or generated for this site. The PBR textures in `tex/` are procedura
 | Asset | Where | Author / source | Licence |
 | --- | --- | --- | --- |
 | Houseplant (`models/DiffuseTransmissionPlant.glb`) | corner by the bookcase | Eric Chadwick, Darmstadt Graphics Group; Rico Cilliers (Khronos glTF Sample Assets) | CC BY 4.0 (model), CC0 (textures) |
-| Glass vase with flowers (`models/GlassVaseFlowers.glb`) | window sill | Eric Chadwick, Rico Cilliers (Khronos glTF Sample Assets) | CC0 1.0 |
 | Speaker (`models/BoomBox.glb`) | wall shelf | Microsoft (Khronos glTF Sample Assets) | CC0 1.0 |
 | Chair (`models/SheenChair.glb`) | reading corner | Eric Chadwick, Wayfair LLC (Khronos glTF Sample Assets) | CC0 1.0 |
 | Water bottle (`models/WaterBottle.glb`) | desk | Microsoft (Khronos glTF Sample Assets) | CC0 1.0 |

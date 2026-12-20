@@ -1,0 +1,3 @@
+Canvas UI (https://github.com/DavidHDev/canvas-ui), commit 004b833.
+Copied, not installed: RetroDither (vanilla, WebGL) and the four helpers it imports.
+Licence: MIT + Commons Clause (LICENSE.md): use in this website is allowed; do not sell or redistribute the components themselves.

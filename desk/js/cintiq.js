@@ -24,7 +24,8 @@ void main(){
   float band = smoothstep(0.09, 0.0, abs(uv.y - uBandY)) * uBandAmp;                 // sweeping band
   vec2 pd = abs(uv - uPatch.xy) / uPatch.zw;
   float pat = step(max(pd.x, pd.y), 1.0) * uPatchAmp;                               // wandering patch
-  float g = clamp(max(uGlitch, max(band, pat)), 0.0, 1.0);
+  // idle flickers (band / patch) stay light; only clip cuts (uGlitch) go all the way
+  float g = clamp(max(uGlitch, max(band * 0.35, pat * 0.5)), 0.0, 1.0);
 
   float tick = floor(uTime * 18.0);
   float rows = mix(18.0, 70.0, h1(tick));
@@ -33,17 +34,18 @@ void main(){
   uv.x += tear * 0.35 * g;
   vec2 blk = floor(vUv * vec2(10.0, 6.0));
   float bh = h2(blk + tick * 0.37);
-  if (bh < g * 0.3) uv += (vec2(h2(blk + 1.3), h2(blk + 2.7)) - 0.5) * 0.25 * g;
+  if (uGlitch > 0.3 && bh < uGlitch * 0.25) uv += (vec2(h2(blk + 1.3), h2(blk + 2.7)) - 0.5) * 0.2 * uGlitch;   // block shifts: cuts only
 
   float m = uMix;
   if (uGlitch > 0.25 && h2(blk + floor(uTime * 14.0)) < 0.4) m = 1.0 - m;           // both sources flicker through
-  float ca = 0.002 + 0.03 * g;
+  float ca = 0.0008 + 0.02 * g;
   vec3 col = vec3(src(uv + vec2(ca, 0.0), m).r, src(uv, m).g, src(uv - vec2(ca, 0.0), m).b);
 
-  if (bh > 1.0 - g * 0.12) col = 1.0 - col;                                           // inverted blocks
-  if (h2(vec2(row, tick + 3.0)) > 1.0 - g * 0.08) col = mix(col, vec3(1.0, 0.1, 0.8), 0.6);
-  if (h2(vec2(row, tick + 5.0)) > 1.0 - g * 0.08) col = mix(col, vec3(0.0, 1.0, 0.95), 0.6);
-  col += (h2(vUv * 700.0 + uTime) - 0.5) * (0.04 + 0.35 * g);                         // static
+  // inverted blocks and coloured rows belong to the cut itself, never to the resting screen
+  if (uGlitch > 0.5 && bh > 1.0 - uGlitch * 0.08) col = 1.0 - col;
+  if (uGlitch > 0.4 && h2(vec2(row, tick + 3.0)) > 1.0 - uGlitch * 0.05) col = mix(col, vec3(1.0, 0.1, 0.8), 0.45);
+  if (uGlitch > 0.4 && h2(vec2(row, tick + 5.0)) > 1.0 - uGlitch * 0.05) col = mix(col, vec3(0.0, 1.0, 0.95), 0.45);
+  col += (h2(vUv * 700.0 + uTime) - 0.5) * (0.012 + 0.22 * g);                        // static
   col *= 0.97 + 0.03 * sin(vUv.y * 360.0 * 3.14159);                                            // scanlines
   col *= 1.0 - 0.25 * pow(length(vUv - 0.5) * 1.3, 3.0);
   gl_FragColor = vec4(col, 1.0);
@@ -144,15 +146,16 @@ export function buildCintiq(scene, bodyMat) {
     } else { u.uGlitch.value = 0; busy = false; }
     if (onHome && !busy && t > homeUntil) next();
 
-    u.uBandY.value = 1.15 - ((t * 0.16) % 1.3);          // band sweeps top to bottom, over and over
-    u.uBandAmp.value = 0.35 + 0.25 * Math.sin(t * 2.3);
+    const sweep = (t % 11) / 2.4;                          // a faint band sweeps down once every 11 s, then the screen is clean
+    u.uBandY.value = 1.15 - sweep * 1.3;
+    u.uBandAmp.value = sweep < 1 ? 0.5 * Math.sin(sweep * Math.PI) : 0;
     if (t > patchNext) {                                 // patch jumps somewhere new, then drifts
       u.uPatch.value.set(0.15 + Math.random() * 0.7, 0.15 + Math.random() * 0.7, 0.06 + Math.random() * 0.16, 0.04 + Math.random() * 0.12);
       patchVel.set((Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.3);
-      patchEnd = t + 0.5 + Math.random() * 0.9; patchNext = t + 1.8 + Math.random() * 2.6;
+      patchEnd = t + 0.18 + Math.random() * 0.3; patchNext = t + 7 + Math.random() * 8;      // a brief flicker now and then
     }
     u.uPatch.value.x += patchVel.x * dt; u.uPatch.value.y += patchVel.y * dt;
-    u.uPatchAmp.value = t < patchEnd ? 0.75 : 0;
+    u.uPatchAmp.value = t < patchEnd ? 0.6 : 0;
     glow.intensity = 0.3 + u.uGlitch.value * 0.5;
   }
   return { group, screen, pen, next, update };

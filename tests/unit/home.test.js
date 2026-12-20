@@ -59,7 +59,7 @@ describe('motion.js (animation principles)', () => {
   });
   it('wraps link arrows so they can anticipate', () => {
     boot('assets/site.js', 'assets/motion.js');
-    document.querySelectorAll('.fp-go').forEach((a) => expect(a.querySelector('.arw')).toBeTruthy());
+    document.querySelectorAll('.pf-go').forEach((a) => expect(a.querySelector('.arw')).toBeTruthy());
   });
   it('stages the page while the lightbox is open', async () => {
     boot('assets/site.js', 'assets/motion.js');
@@ -87,12 +87,52 @@ describe('exploded.js', () => {
   });
 });
 
-describe('flythrough.js', () => {
-  it('falls back to CSS 3D when HTML-in-Canvas is missing, and keeps every page link', () => {
+describe('flythrough.js (3D page flythrough)', () => {
+  it('turns on the 3D stage and keeps every panel link pointing at a real target', () => {
     boot('assets/flythrough.js');
-    expect(document.querySelector('[data-fly-mode]').textContent).toBe('Renderer: CSS 3D');
-    expect(document.querySelectorAll('.fly-page .fp-go').length).toBe(7);
-    document.querySelectorAll('.fp-go').forEach((a) => expect(document.querySelector(a.getAttribute('href'))).toBeTruthy());
+    expect(document.querySelector('[data-pf]').classList.contains('pf-live')).toBe(true);
+    expect(document.querySelectorAll('[data-pf-panel]').length).toBe(4);
+    document.querySelectorAll('.pf-go').forEach((a) => { const h = a.getAttribute('href'); if (h.startsWith('#')) expect(document.querySelector(h)).toBeTruthy(); else expect(h).toBe('desk/'); });
+    expect(document.querySelectorAll('.pf-index a').length).toBe(4);
+  });
+  it('at rest on a panel it is flat, sharp, fully opaque and clickable', () => {
+    boot('assets/flythrough.js');
+    const { panelState, tiltFor } = window.PageFlythrough;
+    const s = panelState(0);
+    expect([s.opacity, s.blur, s.rotateX, s.y, s.focus]).toEqual([1, 0, 0, 0, true]);
+    expect(tiltFor(2, 0)).toBeCloseTo(0, 6);                         // world level when parked on panel 3
+  });
+  it('the world pitches back between panels, never past the clamp', () => {
+    boot('assets/flythrough.js');
+    const { tiltFor, constants } = window.PageFlythrough;
+    expect(tiltFor(1.5, 0)).toBeCloseTo(constants.TILT_MAX, 6);
+    expect(tiltFor(0.25, 0)).toBeGreaterThan(0);
+    expect(tiltFor(0.5, 50)).toBe(constants.TILT_MAX);               // a fast flick can't over-tilt
+  });
+  it('panels ahead are dimmer, blurrier and lean back; passed panels pitch, drop and are gone before the next arrives', () => {
+    boot('assets/flythrough.js');
+    const { panelState, constants } = window.PageFlythrough;
+    const a1 = panelState(1), a2 = panelState(2);
+    expect(a1.opacity).toBeLessThan(1); expect(a2.opacity).toBeLessThan(a1.opacity);
+    expect(a2.blur).toBeGreaterThan(a1.blur); expect(a1.rotateX).toBeGreaterThan(0); expect(a1.focus).toBe(false);
+    const p = panelState(-0.3);
+    expect(p.rotateX).toBeGreaterThan(0); expect(p.y).toBeGreaterThan(0); expect(p.opacity).toBeLessThan(0.6);
+    expect(panelState(-constants.PASSED_FADE).opacity).toBeCloseTo(0, 6);
+  });
+  it('easing is frame-rate independent (same distance per second at 60 and 120 Hz)', () => {
+    boot('assets/flythrough.js');
+    const { lerpK, constants } = window.PageFlythrough;
+    let a = 0, b = 0;
+    for (let i = 0; i < 60; i++) a += (1 - a) * lerpK(constants.DAMPING, 1 / 60);
+    for (let i = 0; i < 120; i++) b += (1 - b) * lerpK(constants.DAMPING, 1 / 120);
+    expect(a).toBeCloseTo(b, 6);
+  });
+  it('reduced motion: nothing is pinned, panels stay a plain readable stack', () => {
+    globalThis.__media = { '(prefers-reduced-motion: reduce)': true };
+    boot('assets/flythrough.js');
+    expect(document.querySelector('[data-pf]').classList.contains('pf-live')).toBe(false);
+    document.querySelectorAll('[data-pf-panel]').forEach((p) => { expect(p.getAttribute('style')).toBeNull(); expect(p.hasAttribute('inert')).toBe(false); });
+    globalThis.__media = {};
   });
 });
 
@@ -106,5 +146,37 @@ describe('switch.js (portfolio <-> studio, privacy notice)', () => {
     vi.advanceTimersByTime(9000); expect(n.hidden).toBe(true);
     expect(document.cookie).toBe(''); expect(localStorage.length).toBe(0);
     vi.useRealTimers();
+  });
+});
+
+describe('library integrations (lazy, with fallbacks)', () => {
+  it('holo foil: adds the shine + glare layers to the featured card and keeps it a link', () => {
+    boot('assets/holo.js');
+    const card = document.querySelector('[data-holo]');
+    expect(card.tagName).toBe('A');
+    expect(card.querySelector('.holo-shine')).toBeTruthy();
+    expect(card.querySelector('.holo-glare')).toBeTruthy();
+    expect(card.querySelector('.holo-shine').getAttribute('aria-hidden')).toBe('true');
+  });
+  it('holo foil: reduced motion leaves the card untouched', () => {
+    globalThis.__media = { '(prefers-reduced-motion: reduce)': true };
+    boot('assets/holo.js');
+    expect(document.querySelector('[data-holo] .holo-shine')).toBeNull();
+    globalThis.__media = {};
+  });
+  it('gradient: inserts a click-through background layer; no WebGL until the section is near', () => {
+    boot('assets/gradient.js');
+    const bg = document.querySelector('#contact > .grad-bg');
+    expect(bg).toBeTruthy(); expect(bg.getAttribute('aria-hidden')).toBe('true');
+    expect(bg.querySelector('canvas')).toBeNull();
+  });
+  it('flow text, retro dither and point cloud wait for their sections (nothing heavy on first load)', () => {
+    boot('assets/flowtext.js', 'assets/retro.js', 'assets/cloud.js');
+    expect(document.querySelector('.flow-live, .cui-dither, .cloud-live')).toBeNull();
+    expect(document.querySelector('[data-flow-text]').textContent).toMatch(/bioinformatics/);   // real text in the DOM
+  });
+  it('the research note is not word-split by the reveal (Pretext owns its layout)', () => {
+    boot('assets/site.js');
+    expect(document.querySelector('[data-flow-text] .wd')).toBeNull();
   });
 });

@@ -8,9 +8,9 @@
 }
 
 /* Squash & stretch + Doherty: presses squash immediately (one frame) and spring back */
-.btn, .btn-3d, .nav-room, .fp-go, .contact-link, .lb-close, .rm-head, .hero-scroll, .nav-brand {
+.btn, .btn-3d, .nav-room, .pf-go, .contact-link, .lb-close, .rm-head, .hero-scroll, .nav-brand {
   transition: transform var(--t-med) var(--e-spring), background var(--t-small), box-shadow var(--t-small), color var(--t-small), border-color var(--t-small); }
-.btn:active, .btn-3d:active, .nav-room:active, .fp-go:active, .lb-close:active, .nav-brand:active { transform: scale(1.07, .88) !important; transition-duration: var(--t-micro); }
+.btn:active, .btn-3d:active, .nav-room:active, .pf-go:active, .lb-close:active, .nav-brand:active { transform: scale(1.07, .88) !important; transition-duration: var(--t-micro); }
 .rm-head:active { transform: scale(.985, .97); transition-duration: var(--t-micro); }
 .contact-link:active { transform: scale(1.03, .94); transition-duration: var(--t-micro); }
 

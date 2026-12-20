@@ -42,3 +42,9 @@ media/papers/
 # --- test output ---
 test-results/
 playwright-report/
+
+# --- incident reports: kept local, never published (GitHub Pages serves every committed file) ---
+incidents/
+
+# --- third-party code kept for study only (GPL / third-party IP): never commit or ship ---
+.reference/

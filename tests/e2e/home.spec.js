@@ -46,7 +46,7 @@ test.describe('homepage', () => {
         await Promise.all([...document.images].map((i) => (i.complete ? 0 : new Promise((ok) => { i.onload = i.onerror = ok; setTimeout(ok, 3000); }))));
         const broken = [...document.images].filter((i) => i.complete && i.naturalWidth === 0 && i.getAttribute('src')).map((i) => i.getAttribute('src'));
         const nav = document.querySelector('#nav').getBoundingClientRect();
-        const wide = [...document.querySelectorAll('body *')].filter((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && b.right > innerWidth + 2 && getComputedStyle(el).position !== 'fixed' && !el.closest('.hscroll, .space, .xv-pin, .fly-pin, .cine-pin, .glitch, .lightbox'); }).length;
+        const wide = [...document.querySelectorAll('body *')].filter((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && b.right > innerWidth + 2 && getComputedStyle(el).position !== 'fixed' && !el.closest('.hscroll, .space, .xv-pin, .pf-stage, .cine-pin, .glitch, .lightbox'); }).length;
         return { overflowX: document.documentElement.scrollWidth - innerWidth, broken, navTop: nav.top, navBottom: nav.bottom, wide };
       });
       expect(r.overflowX, pass).toBeLessThanOrEqual(1);
