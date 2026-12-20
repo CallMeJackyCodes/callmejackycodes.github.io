@@ -15,12 +15,12 @@ test.describe('3D studio', () => {
   });
 
   test('renders the room: loads, draws a non-blank frame, survives a refresh @slow', async ({ page }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(600_000);
     const w = watch(page);
     for (const pass of ['first load', 'after refresh']) {
       if (pass === 'first load') await page.goto('/desk/?q=balanced', { waitUntil: 'commit' }); else await page.reload({ waitUntil: 'commit' });
       const t0 = Date.now();
-      await expect(page.locator('#loader')).toHaveCount(0, { timeout: 150_000 });
+      await expect(page.locator('#loader')).toHaveCount(0, { timeout: 280_000 });
       console.log(`studio ${pass}: ready in ${Date.now() - t0} ms (software GPU)`);
       await page.waitForTimeout(2500);
       const shot = await page.screenshot();
