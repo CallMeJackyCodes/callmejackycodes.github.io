@@ -1,0 +1,82 @@
+/* ---------- Motion system (see the principle map at the top of motion.js) ----------
+   Slow in / slow out and timing live here as tokens; every interactive answer starts within a frame. */
+:root {
+  --e-out: cubic-bezier(.16, 1, .3, 1);          /* slow out: fast start, long settle */
+  --e-inout: cubic-bezier(.65, 0, .35, 1);       /* slow in and slow out */
+  --e-spring: cubic-bezier(.34, 1.56, .64, 1);   /* overshoot = follow-through */
+  --t-micro: 90ms;  --t-small: 200ms;  --t-med: 340ms;  --t-large: 600ms;
+}
+
+/* Squash & stretch + Doherty: presses squash immediately (one frame) and spring back */
+.btn, .btn-3d, .nav-room, .fp-go, .contact-link, .lb-close, .rm-head, .hero-scroll, .nav-brand {
+  transition: transform var(--t-med) var(--e-spring), background var(--t-small), box-shadow var(--t-small), color var(--t-small), border-color var(--t-small); }
+.btn:active, .btn-3d:active, .nav-room:active, .fp-go:active, .lb-close:active, .nav-brand:active { transform: scale(1.07, .88) !important; transition-duration: var(--t-micro); }
+.rm-head:active { transform: scale(.985, .97); transition-duration: var(--t-micro); }
+.contact-link:active { transform: scale(1.03, .94); transition-duration: var(--t-micro); }
+
+/* Exaggeration: the primary CTAs overshoot on hover */
+.btn-amber:hover, .btn-glass:hover { transform: translateY(-4px) scale(1.045); }
+.btn-3d:hover { transform: translateY(-3px) scale(1.03); }
+
+/* Anticipation: arrows pull back, then shoot forward */
+.arw { display: inline-block; margin-left: 4px; }
+a:hover > .arw, a:focus-visible > .arw { animation: arwGo 520ms var(--e-out) both; }
+@keyframes arwGo { 0% { transform: none; } 30% { transform: translateX(-4px); } 70% { transform: translateX(6px); } 100% { transform: translateX(3px); } }
+.windup { animation: windup 260ms var(--e-inout); }
+@keyframes windup { 0% { transform: none; } 40% { transform: translateY(3px) scale(.96, 1.02); } 100% { transform: translateY(-2px) scale(1.02); } }
+.hero-scroll:hover span { animation-duration: .9s; }
+
+/* Von Restorff: one element is different from everything around it */
+.btn-3d { position: relative; isolation: isolate; }
+.btn-3d::after { content: ""; position: absolute; inset: -6px; z-index: -1; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 0 1px rgba(111, 217, 189, .35), 0 0 30px 2px rgba(111, 217, 189, .25); animation: halo 3.2s var(--e-inout) infinite; }
+@keyframes halo { 0%, 100% { opacity: .35; transform: scale(.98); } 50% { opacity: 1; transform: scale(1.03); } }
+
+/* Fitts's law: bigger targets without changing the look */
+.nav-links a { position: relative; }
+.nav-links a::before { content: ""; position: absolute; inset: -12px -9px; }
+.hero-scroll::before { content: ""; position: absolute; inset: -18px -24px; }
+.lightbox { grid-template-columns: minmax(64px, 12vw) 1fr minmax(64px, 12vw); }
+.lb-nav { width: 100%; }
+.lb-close { min-height: 44px; min-width: 88px; }
+
+/* Staggering + follow-through: children arrive one by one, each with a little overshoot */
+.motion .stg > * { opacity: 0; transform: translateY(26px) scale(.985); }
+.motion .stg.stg-in > * { opacity: 1; transform: none;
+  transition: opacity 600ms var(--e-out) calc(var(--i, 0) * 70ms), transform 760ms var(--e-spring) calc(var(--i, 0) * 70ms); }
+.motion .stg.stg-in > .clip figcaption { animation: capIn 600ms var(--e-out) calc(var(--i, 0) * 70ms + 160ms) both; }   /* the caption trails its clip */
+@keyframes capIn { from { opacity: 0; transform: translateY(8px); } }
+
+/* Secondary action: a soft light follows the pointer */
+.spot { position: relative; }
+.spot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity var(--t-med) var(--e-out);
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(168, 228, 255, .10), transparent 60%); mix-blend-mode: screen; }
+.spot:hover::after { opacity: 1; }
+.clip.spot::after { border-radius: 14px; bottom: 32px; }
+
+/* Doherty threshold: placeholders shimmer until the image is decoded; slow clips show a ring */
+.skel { background: linear-gradient(100deg, rgba(168, 228, 255, .04) 30%, rgba(168, 228, 255, .12) 50%, rgba(168, 228, 255, .04) 70%) 0 0 / 300% 100%; animation: shimmer 1.4s linear infinite; }
+@keyframes shimmer { to { background-position: -150% 0; } }
+.clip { position: relative; }
+.clip.buffering::before { content: ""; position: absolute; z-index: 2; left: 50%; top: calc(50% - 16px); width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, .25); border-top-color: var(--amber); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Drawing + staggered frames: hand-drawn underline that draws on, then boils (motion.js swaps drawings at 12 fps) */
+.h-xl { position: relative; }
+.scrawl { position: absolute; left: 0; bottom: -.16em; width: min(3.4em, 70%); height: .2em; overflow: visible; pointer-events: none; }
+.scrawl path { fill: none; stroke: var(--amber); stroke-width: 3.2; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.scrawl-in .scrawl path { transition: stroke-dashoffset 900ms var(--e-out) 150ms; stroke-dashoffset: 0; }
+
+/* Staging: the page dims and recedes while a painting is open */
+main, .nav, .foot { transition: filter var(--t-large) var(--e-out), opacity var(--t-large) var(--e-out); }
+.staged main, .staged .nav, .staged .foot { filter: blur(3px) saturate(.7) brightness(.7); }
+.lightbox img { touch-action: pan-y; cursor: grab; will-change: transform; }
+.lightbox img:active { cursor: grabbing; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-3d::after { animation: none; }
+  .skel { animation: none; }
+  .staged main, .staged .nav, .staged .foot { filter: none; }
+  .scrawl path { stroke-dashoffset: 0; }
+}

@@ -4,15 +4,46 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #06070b; fon
 #css3d { z-index: 1; }
 #gl { z-index: 2; pointer-events: none; display: block; }
 
-/* ---------------------------------------------------------------- HUD */
-#hud { position: fixed; inset: 0; z-index: 3; pointer-events: none; color: #e9dfd2; }
-.hud-title { position: absolute; left: 22px; top: 16px; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; opacity: .75; }
-.hud-title em { font-style: normal; opacity: .5; }
-.hud-btns { position: absolute; right: 18px; top: 12px; display: flex; gap: 8px; }
-.hud-btns button { pointer-events: auto; font: inherit; font-size: 12px; color: #f0e6d8; background: rgba(20, 16, 14, .55); border: 1px solid rgba(255, 220, 180, .25);
-  padding: 7px 13px; border-radius: 99px; backdrop-filter: blur(6px); transition: background .2s, border-color .2s; }
-.hud-btns button:hover { background: rgba(60, 42, 30, .8); border-color: rgba(255, 220, 180, .6); }
-.hud-hint { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 11px; letter-spacing: 1.5px; opacity: .4; }
+/* ---------------------------------------------------------------- HUD
+   Frosted glass, one accent colour. Motion: eased (slow in / slow out), under 400 ms, squash on press. */
+:root { --ease: cubic-bezier(.2, .7, .1, 1); --spring: cubic-bezier(.34, 1.56, .64, 1); --amber: #f3a64a; --ink: #f2ece4; --glass: rgba(14, 14, 18, .48); --edge: rgba(255, 240, 225, .16); }
+#hud { position: fixed; inset: 0; z-index: 3; pointer-events: none; color: var(--ink); font-size: 13px; }
+#hud button, #hud a { pointer-events: auto; font: inherit; }
+.hud-title { position: absolute; left: 18px; top: 16px; display: flex; align-items: center; gap: 14px; }
+.hud-name { font-weight: 600; letter-spacing: .02em; opacity: .85; text-shadow: 0 1px 12px rgba(0, 0, 0, .6); }
+.hud-back { display: inline-flex; gap: 8px; align-items: center; padding: 10px 16px; min-height: 40px; border-radius: 99px; text-decoration: none; font-weight: 650;
+  background: var(--amber); color: #23140a !important; box-shadow: 0 10px 30px -10px rgba(243, 166, 74, .7); transition: transform .25s var(--spring), box-shadow .25s; }
+.hud-back:hover { transform: translateY(-2px); } .hud-back:active { transform: scale(.94, .9); }
+.hud-views, .hud-render { position: absolute; display: flex; gap: 2px; padding: 4px; border-radius: 99px; background: var(--glass); border: 1px solid var(--edge);
+  backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); box-shadow: 0 20px 50px -20px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .07); }
+.hud-views { left: 50%; top: 14px; transform: translateX(-50%); }
+.hud-render { right: 16px; bottom: 16px; }
+.hud-views button, .hud-render button { position: relative; z-index: 1; border: 0; background: none; padding: 9px 15px; min-height: 36px; border-radius: 99px; cursor: pointer;
+  color: rgba(242, 236, 228, .72); transition: color .2s, transform .2s var(--spring), background .2s; }
+.hud-views button:hover, .hud-render button:hover { color: var(--ink); background: rgba(255, 255, 255, .06); }
+.hud-views button:active, .hud-render button:active { transform: scale(1.06, .9); }
+#hud .hud-views button.on { color: #1b1209; }
+#view-ind { position: absolute; z-index: 0; left: 0; top: 4px; bottom: 4px; width: 60px; border-radius: 99px; background: var(--ink);
+  transition: transform .42s var(--spring), width .42s var(--spring); box-shadow: 0 4px 16px rgba(0, 0, 0, .3); }
+#hud .hud-render .hud-cta { color: #23140a; background: var(--amber); font-weight: 650; }
+.hud-render .hud-cta:hover { background: #ffc47a; color: #23140a; }
+.hud-render button[aria-pressed="true"] { color: var(--ink); }
+#photo-chip { position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); margin: 0; padding: 9px 16px; border-radius: 99px; background: var(--glass); border: 1px solid var(--edge);
+  backdrop-filter: blur(14px); font-variant-numeric: tabular-nums; animation: chipIn .35s var(--spring); }
+@keyframes chipIn { from { opacity: 0; transform: translate(-50%, 12px) scale(.96); } }
+.hud-hint { position: absolute; left: 18px; bottom: 26px; font-size: 11px; letter-spacing: .04em; opacity: .5; max-width: 40ch; }
+body.photo #css3d { visibility: hidden; }
+body.photo .hud-views, body.photo .hud-hint { opacity: .25; }
+@media (max-width: 760px) { .hud-views { top: 64px; } .hud-hint { display: none; } .hud-render { left: 8px; right: 8px; bottom: 8px; justify-content: space-between; overflow-x: auto; } .hud-views button, .hud-render button { padding: 8px 10px; } }
+
+/* loader */
+#loader { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: 14px; background: radial-gradient(60% 60% at 50% 45%, #1a1410, #06070b);
+  color: var(--ink); transition: opacity .8s var(--ease), visibility .8s; }
+#loader.done { opacity: 0; visibility: hidden; }
+.ld-name { margin: 0; font: 700 28px/1 system-ui, sans-serif; letter-spacing: -.02em; }
+.ld-track { width: 220px; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+#loader-bar { display: block; height: 100%; background: linear-gradient(90deg, #6fd9bd, var(--amber)); transform-origin: left; transform: scaleX(0); transition: transform .3s var(--ease); }
+#loader-txt { margin: 0; font-size: 12px; opacity: .6; font-variant-numeric: tabular-nums; }
 
 /* ------------------------------------------------- Wacom pen cursor */
 .pen-cursor, .pen-cursor * { cursor: none !important; }
