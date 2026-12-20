@@ -1,0 +1,9 @@
+#!/bin/sh
+# Runs before every `git push`: unit tests, privacy/security policy, and the quick browser tests
+# (E2E + performance budgets). The push is stopped if anything fails.
+# Installed by `npm install` (it sets core.hooksPath to .githooks). Skip once with `git push --no-verify`.
+set -e
+echo "pre-push: unit + policy tests"
+npx --no-install vitest run
+echo "pre-push: E2E + performance (quick)"
+npx --no-install playwright test --grep-invert @slow

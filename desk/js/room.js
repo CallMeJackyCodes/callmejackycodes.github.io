@@ -248,7 +248,7 @@ export function buildRoom(scene, renderer, manager) {
 
   // ---- lab notebooks, sketches, pencils ---------------------------------------------------------------------------------------
   {
-    const nb = group(0.86, DY, 0.02, -0.22);
+    const nb = group(0.86, DY + 0.03, 0.02, -0.22);                             // lying on the card binder (clutter.js)
     rbox(0.41, 0.01, 0.275, 0.003, new THREE.MeshPhysicalMaterial({ color: 0x17171c, roughness: 0.7, sheen: 0.3 }), 0, 0.005, 0, { parent: nb });
     for (const [i, x] of [[0, -0.1], [1, 0.1]]) {
       const page = mesh(new THREE.BoxGeometry(0.195, 0.008, 0.262), M.paper, x, 0.014, 0, { parent: nb });

@@ -2,24 +2,26 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05070d">
-  <title>Jerry's Portfolio | Jerry Yu: biology, art &amp; animation</title>
-  <meta name="description" content="Jerry Yu: UC Santa Cruz biology student (bioinformatics minor), digital artist and 2D animator. Roadmap, research interests, paintings and animation.">
+  <title>Jerry Yu | Dynamic Portfolio &amp; Research</title>
+  <meta name="description" content="Jerry Yu's dynamic portfolio and research website: UC Santa Cruz biology student (bioinformatics minor), digital artist and 2D animator. Roadmap, research interests, paintings and animation.">
   <link rel="stylesheet" href="assets/site.css">
   <link rel="stylesheet" href="assets/motion3d.css">
   <link rel="stylesheet" href="assets/motion.css">
+  <link rel="stylesheet" href="assets/switch.css">
   <script src="assets/site.js" defer></script>
   <script src="assets/exploded.js" defer></script>
   <script src="assets/flythrough.js" defer></script>
   <script src="assets/motion.js" defer></script>
+  <script src="assets/switch.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#about">Skip to content</a>
 
-  <header class="nav" id="nav">
+  <header class="nav frost glint" id="nav">
     <a class="nav-brand" href="#top" aria-label="Jerry's Portfolio, back to top">JY</a>
     <nav class="nav-links" aria-label="Sections">
       <a href="#about">About</a>
@@ -29,7 +31,7 @@
       <a href="#game">Game</a>
       <a href="#contact">Contact</a>
     </nav>
-    <a class="nav-room" href="desk/">3D studio</a>
+    <nav class="jy-switch" aria-label="Switch between the portfolio and the 3D studio"><span class="jy-ind" aria-hidden="true"></span><a href="./" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Portfolio</span></a><a href="desk/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 21 7.5v9L12 21.5 3 16.5v-9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 7.5 12 12.5l9-5M12 12.5v9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Studio</span></a></nav>
   </header>
 
   <main id="top">
@@ -40,7 +42,7 @@
       </div>
       <div class="hero-veil"></div>
       <div class="hero-copy">
-        <p class="hero-kicker">Jerry Yu</p>
+        <p class="hero-kicker">Jerry Yu &middot; Dynamic Portfolio &amp; Research</p>
         <h1 class="hero-title" aria-label="Jerry's Portfolio">
           <span class="ht-layer ht-outline" aria-hidden="true" data-drift="-0.18"><span>Jerry's</span><span>Portfolio</span></span>
           <span class="ht-layer ht-fill" aria-hidden="true" data-drift="0.08">
@@ -393,10 +395,14 @@
   </main>
 
   <footer class="foot wrap">
-    <p>&copy; 2026 Jerry Yu. All artwork is my own; please don't reuse it without permission.</p>
-    <a href="desk/">3D studio</a>
+    <p>&copy; 2026 Jerry Yu. All artwork is my own; please don't reuse it without permission. No cookies, no tracking.</p>
+    <nav class="foot-links" aria-label="Footer"><a href="privacy/">Privacy &amp; disclaimers</a> <a href="desk/">Enter the 3D studio &rarr;</a></nav>
   </footer>
 
+  <div class="jy-notice frost" data-notice hidden role="status">
+    <p>No cookies, no tracking, no forms. Nothing you do here is collected. <a href="privacy/">Privacy &amp; disclaimers</a></p>
+    <button type="button">OK</button>
+  </div>
   <div class="lightbox" data-lightbox hidden>
     <button class="lb-close" data-lb-close aria-label="Close">Close</button>
     <button class="lb-nav lb-prev" data-lb-prev aria-label="Previous painting">&#8249;</button>

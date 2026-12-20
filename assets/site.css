@@ -480,3 +480,21 @@ html::-webkit-scrollbar { display: none; width: 0; height: 0; }
 /* switch: while "early" the painting's frame is fixed full-screen above Research until the sticky pin takes over */
 .cine.early .cine-pin { position: fixed; top: 0; left: 0; right: 0; height: 100vh; z-index: 40; }
 .cine.hold .cine-pin { visibility: hidden; }
+
+/* ---- footer links + switcher in the nav ---- */
+.foot-links { display: flex; gap: 20px; flex-wrap: wrap; }
+.foot-links a { color: var(--muted); }
+.foot-links a:hover { color: var(--text); }
+.nav .jy-switch { margin-left: 4px; }
+@media (max-width: 640px) { .nav .jy-switch a { padding: 0 11px; } }
+
+/* ---- visual QA fixes ---- */
+.lightbox { z-index: 130; }                                        /* above the glass scrollbar and the notice */
+.rm-here { white-space: nowrap; }
+.tablet-hint { z-index: 3; white-space: nowrap; max-width: calc(100% - 32px); }
+.hero-kicker { text-shadow: 0 1px 2px rgba(5, 7, 13, .8), 0 0 22px rgba(5, 7, 13, .65); }
+@media (max-width: 640px) { .hero-kicker { margin-bottom: 22px; line-height: 1.25; } }
+/* the strip reserves each painting's space before it loads (width from the width/height attributes), so the page doesn't grow */
+.hscroll-track img { height: min(64vh, 620px); width: auto; max-height: none; object-fit: cover; }
+@media (max-width: 760px) { .hscroll-track img { height: min(52vh, 440px); max-width: 82vw; } }
+@media (max-width: 520px) { .game-card img { object-fit: contain; object-position: center top; background: #041a2e; } }

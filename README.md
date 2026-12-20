@@ -1,4 +1,4 @@
-# Jerry's Portfolio
+# Jerry Yu | Dynamic Portfolio & Research
 
 Personal site of Jerry Yu: UC Santa Cruz biology student (bioinformatics minor), digital artist and 2D animator.
 Plain static files, no build step, no trackers, no third-party scripts.
@@ -42,6 +42,27 @@ Strip metadata (GPS, camera, editing paths) before committing. One way, with ffm
 ## HTML-in-Canvas
 The fly-through draws real, clickable HTML into a canvas in Chromium builds with the experimental HTML-in-Canvas API
 (Chrome: enable `chrome://flags/#canvas-draw-element`). The HUD shows which renderer is running. Other browsers get the CSS 3D version.
+
+## Privacy
+The site is click-through only: no cookies, no analytics, no forms, no third-party requests, nothing stored
+(the trivia game keeps its own progress in the visitor's local storage, disclosed on `privacy/`).
+Both main pages show a no-tracking notice and link to `privacy/` (privacy statement + disclaimers).
+`tests/policy/privacy.test.js` enforces this on every push: no emails, phone numbers, keys or local paths in published files,
+no GPS or device metadata in images and videos, no cookie/storage/geolocation/camera code, no third-party loads,
+a strict CSP on every page, and the game's analytics/ads/payment switches left empty.
+
+## Tests, CI/CD and the pre-push gate
+    npm install             # dev tools only (vitest, jsdom, Playwright); also installs the pre-push hook
+    npm test                # unit tests (tests/unit) + privacy/security/size policy (tests/policy)
+    npm run test:e2e        # browser tests: homepage, privacy page, studio render, phone layout, performance budgets
+    npm run verify          # what the pre-push hook runs: everything except the slow studio render
+
+- `.githooks/pre-push` runs `npm test` and the quick E2E suite before every `git push` and stops the push on failure.
+- `.github/workflows/ci.yml` runs unit + policy, then the full E2E suite (with the 3D studio on Chromium's software GPU),
+  on every push and pull request. Performance budgets: FCP < 2 s, LCP < 3.5 s, CLS < 0.1, first load < 6 MB.
+- Deploy: GitHub Pages keeps publishing `main` as before. To make deploys wait for green CI instead, set Pages' source to
+  "GitHub Actions" and add the repository variable `PAGES_DEPLOY=actions`; the workflow's deploy job then publishes
+  only the site files after all tests pass. The site's address never changes.
 
 ## Run locally
     node server.js        # then open http://localhost:5173

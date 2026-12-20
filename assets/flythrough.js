@@ -57,7 +57,7 @@
   new ResizeObserver(layout).observe(stage); layout();
 
   // scroll -> camera position, with a dwell at each page so it can be read and clicked
-  const U0 = -.85, U1 = N - 1 + .7;
+  const U0 = -.85, U1 = N - 1 + .3;                  // ends soon after the last page so no empty starfield is left
   const dwell = (u) => { const k = Math.floor(u), fr = u - k; return k + ss(.28, .72, fr); };
   const progress = () => { const r = sec.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - innerHeight)); };
   const scrollToPage = (i) => {                      // keyboard focus on a page flies the camera to it

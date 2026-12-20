@@ -5,6 +5,7 @@ import { CSS3DRenderer, CSS3DObject } from '../vendor/CSS3DRenderer.js';
 import { EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, GTAOPass, BokehPass, OutputPass, Pass, FullScreenQuad, CopyShader, RGBELoader, RectAreaLightUniformsLib } from '../vendor/addons.js';
 import { buildRoom, SCREEN } from './room.js';
 import { buildCintiq, CINTIQ } from './cintiq.js';
+import { buildClutter } from './clutter.js';
 import { createDesktop, SCREEN_PX } from './os.js';
 import { createRainAudio } from './audio.js';
 import { lensShader } from './studio-shaders.js';
@@ -43,6 +44,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(42, 1, 0.03, 90);
 const room = buildRoom(scene, renderer, manager);
 const cintiq = buildCintiq(scene);
+const clutter = buildClutter(scene);
 
 // ---- the Windows desktop lives in the DOM, glued onto the monitor --------------------------------------------------
 const desktopEl = createDesktop();
@@ -172,7 +174,9 @@ addEventListener('pointerdown', (e) => {
   if (photo.active) { photo.stop(); return; }
   if (e.target.closest('#screen')) { if (mode !== 'monitor') setMode('monitor'); return; }
   aim(e.clientX, e.clientY);
-  if (ray.intersectObject(cintiq.screen).length) { if (mode !== 'cintiq') setMode('cintiq'); else cintiq.next(); }
+  const near = ray.intersectObjects(clutter.pickables, true)[0], far = ray.intersectObject(cintiq.screen)[0];
+  if (near && (!far || near.distance < far.distance) && clutter.poke(near.object)) return;     // flick loose things on the desk
+  if (far) { if (mode !== 'cintiq') setMode('cintiq'); else cintiq.next(); }
 }, true);
 
 // time of day
@@ -286,6 +290,7 @@ function frame() {
   cintiq.pen.position.lerp(penTarget, 0.3);
 
   room.update(t, dt);
+  clutter.update(t, dt, camera);
   cintiq.update(t, dt);
   room.rainMat.uniforms.uTime.value = t; room.rainMat.uniforms.uFlash.value = flash;
   room.screenMat.uniforms.uFlash.value = flash; room.screenMat.uniforms.uCam.value.copy(camera.position);
