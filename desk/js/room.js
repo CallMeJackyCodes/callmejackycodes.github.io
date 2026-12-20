@@ -242,8 +242,8 @@ export function buildRoom(scene, renderer, manager) {
   for (let i = 0; i < 9; i++) { const s = new THREE.Sprite(steamMat.clone()); s.userData.o = i / 9; s.userData.ptSkip = true; scene.add(s); steam.push(s); }
   pulses.push((t) => steam.forEach((s) => {
     const p = (t * 0.22 + s.userData.o) % 1;
-    s.position.set(MX + Math.sin(t * 0.9 + s.userData.o * 20) * 0.012 * (0.3 + p), DY + 0.09 + p * 0.2, MZ + Math.cos(t * 0.7 + s.userData.o * 13) * 0.01 * p);
-    const sc = 0.04 + p * 0.09; s.scale.set(sc, sc * 1.4, 1); s.material.opacity = 0.45 * Math.sin(p * Math.PI) * (1 - p * 0.4);
+    s.position.set(MX + Math.sin(t * 0.9 + s.userData.o * 20) * 0.012 * (0.3 + p), DY + 0.085 + p * 0.18, MZ + Math.cos(t * 0.7 + s.userData.o * 13) * 0.01 * p);
+    const sc = 0.035 + p * 0.09; s.scale.set(sc, sc * 1.4, 1); s.material.opacity = 0.42 * Math.sin(Math.sqrt(p) * Math.PI) * (1 - p * 0.5);
   }));
 
   // ---- lab notebooks, sketches, pencils ---------------------------------------------------------------------------------------
@@ -541,13 +541,13 @@ export function buildRoom(scene, renderer, manager) {
     sun.visible = day; sun.intensity = day ? 7 : 0;
     sky.color.set(day ? 0xffd9b0 : 0x4a5a80); sky.intensity = day ? 4 : 0.6;
     moon.intensity = day ? 0 : 0.4; hemi.intensity = day ? 0.12 : 0.05;
-    lamp.intensity = day ? 3.5 : 7; bulbMat.emissiveIntensity = day ? 4 : 7;
+    lamp.intensity = day ? 2.6 : 6; bulbMat.emissiveIntensity = day ? 4 : 7;
     salt.level = day ? 0.4 : 1;
     rainMat.uniforms.uAmount.value = day ? 0 : 1;
   };
 
   return {
-    screen, screenMat, rainMat, lights, props, pc, setMood, sunBase: new THREE.Vector3(1.05, 1.5, -2.8),
+    screen, screenMat, rainMat, lights, soft: steam, props, pc, setMood, sunBase: new THREE.Vector3(1.05, 1.5, -2.8),
     update: (t, dt) => pulses.forEach((f) => f(t, dt)),
   };
 }

@@ -79,7 +79,7 @@ void main(){
 // Post: a real camera's lens. Vignette, a touch of chromatic aberration at the edges, film grain.
 // Also puts back the scene's original alpha so the monitor stays see-through to the DOM desktop.
 export const lensShader = {
-  uniforms: { tDiffuse: { value: null }, tAlpha: { value: null }, uTime: { value: 0 }, uGrain: { value: 0.035 }, uVignette: { value: 0.32 }, uCA: { value: 0.0018 } },
+  uniforms: { tDiffuse: { value: null }, tAlpha: { value: null }, uTime: { value: 0 }, uGrain: { value: 0.035 }, uVignette: { value: 0.32 }, uCA: { value: 0.0008 } },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse, tAlpha; uniform float uTime, uGrain, uVignette, uCA; varying vec2 vUv;

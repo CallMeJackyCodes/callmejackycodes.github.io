@@ -31,7 +31,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #06070b; fon
 #photo-chip { position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); margin: 0; padding: 9px 16px; border-radius: 99px; background: var(--glass); border: 1px solid var(--edge);
   backdrop-filter: blur(14px); font-variant-numeric: tabular-nums; animation: chipIn .35s var(--spring); }
 @keyframes chipIn { from { opacity: 0; transform: translate(-50%, 12px) scale(.96); } }
-.hud-hint { position: absolute; left: 18px; bottom: 26px; font-size: 11px; letter-spacing: .04em; opacity: .5; max-width: 40ch; }
+.hud-hint { position: absolute; left: 18px; bottom: 26px; font-size: 11px; letter-spacing: .04em; opacity: .75; max-width: 40ch; text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 12px rgba(0,0,0,.7); }
 body.photo #css3d { visibility: hidden; }
 body.photo .hud-views, body.photo .hud-hint { opacity: .25; }
 @media (max-width: 760px) { .hud-views { top: 64px; } .hud-hint { display: none; } .hud-render { left: 8px; right: 8px; bottom: 8px; justify-content: space-between; overflow-x: auto; } .hud-views button, .hud-render button { padding: 8px 10px; } }
@@ -291,7 +291,7 @@ body.photo .hud-views, body.photo .hud-hint { opacity: .25; }
 body:has(#loader:not(.done)) #hud { z-index: 11; }
 body:has(#loader:not(.done)) .hud-views, body:has(#loader:not(.done)) .hud-render, body:has(#loader:not(.done)) .hud-hint { visibility: hidden; }
 .hud-title .jy-switch { pointer-events: auto; }
-.hud-privacy { font-size: 12px; color: rgba(242, 236, 228, .6) !important; text-decoration: none; padding: 10px 6px; }
+.hud-privacy { font-size: 12px; color: rgba(242, 236, 228, .85) !important; text-shadow: 0 1px 3px rgba(0,0,0,.9); text-decoration: none; padding: 10px 6px; }
 .hud-privacy:hover { color: var(--ink) !important; }
 .hud-views.frost, .hud-render.frost { background: var(--fg-glass); }
 

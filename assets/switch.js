@@ -31,7 +31,11 @@
   if (n) {
     const close = () => { n.hidden = true; };
     n.querySelector('button').addEventListener('click', close);
-    setTimeout(() => { n.hidden = false; }, 900);
-    setTimeout(close, 9000);
+    const show = () => { setTimeout(() => { n.hidden = false; }, 900); setTimeout(close, 9000); };
+    const loader = document.getElementById('loader');          // the studio: wait until it has finished loading
+    if (loader && !loader.classList.contains('done')) {
+      const mo = new MutationObserver(() => { if (loader.classList.contains('done') || !loader.isConnected) { mo.disconnect(); show(); } });
+      mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+    } else show();
   }
 })();
