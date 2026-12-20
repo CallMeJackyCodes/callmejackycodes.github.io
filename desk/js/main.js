@@ -91,6 +91,8 @@ function buildComposer() {
     composer.addPass(ao); passes.ao = ao;
   } else passes.ao = null;
   if (Q.dof) { const dof = new BokehPass(scene, camera, { focus: 2.6, aperture: 0.0016, maxblur: 0.006 }); composer.addPass(dof); passes.dof = dof; } else passes.dof = null;
+  // AO and DoF re-render the scene with a depth/normal override: soft sprites (steam) would come out as solid quads
+  for (const p of [passes.ao, passes.dof]) if (p) { const r = p.render.bind(p); p.render = (...a) => { room.soft.forEach((o) => { o.visible = false; }); r(...a); room.soft.forEach((o) => { o.visible = true; }); }; }
   if (Q.bloom) { const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.32, 0.55, 0.92); composer.addPass(bloom); passes.bloom = bloom; }
   composer.addPass(new OutputPass());
   const lens = new ShaderPass(lensShader); lens.uniforms.tAlpha.value = save.rt.texture; composer.addPass(lens); passes.lens = lens;
@@ -257,7 +259,7 @@ const tmp = new THREE.Vector3(), penTarget = V(0.18, -0.06, 0.004), sunDir = new
 
 function frame() {
   requestAnimationFrame(frame);
-  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  const rawDt = clock.getDelta(), dt = Math.min(rawDt, 0.05), camDt = Math.min(rawDt, 0.25), t = clock.elapsedTime;   // the camera keeps pace on slow machines
   if (photo.active) { photo.mod.renderPathTracing(); return; }
 
   if (mood === 'night') {
@@ -267,7 +269,7 @@ function frame() {
   flash *= Math.exp(-dt * 7);
 
   // camera: eased glide between views + pointer parallax; when idle in the room view it drifts like a slow dolly
-  const target = poses[mode], k = 1 - Math.exp(-dt * 2.4), idle = Math.min(1, Math.max(0, (performance.now() - lastInput - 4000) / 4000));
+  const target = poses[mode], k = 1 - Math.exp(-camDt * 2.4), idle = Math.min(1, Math.max(0, (performance.now() - lastInput - 4000) / 4000));
   tmp.copy(target.pos); tmp.x += (mouse.x - 0.5) * target.amp * 2; tmp.y -= (mouse.y - 0.5) * target.amp;
   if (mode === 'room' && !reduced) { tmp.x += Math.sin(t * 0.07) * 0.28 * idle; tmp.y += Math.sin(t * 0.05) * 0.04 * idle; tmp.z += Math.cos(t * 0.06) * 0.12 * idle; }
   cur.pos.lerp(tmp, k); cur.look.lerp(target.look, k); cur.focus += (target.focus - cur.focus) * k;

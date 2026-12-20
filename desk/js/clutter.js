@@ -5,10 +5,21 @@
 import * as THREE from '../vendor/three.module.js';
 import { RoundedBoxGeometry } from '../vendor/addons.js';
 import { tex } from './room.js';
-import { createBody, impulse, step } from './physics.js';
+import { createBody, impulse, step, restAt } from './physics.js';
 
 const DY = 0.75;
 const DESK = [-1.05, 1.05, -0.74, 0.17];                     // where loose things may slide to
+// what loose things can land on, and what they can't pass through (footprints on the desk, metres)
+export const WORLD = {
+  base: DY,
+  surfaces: [{ x0: 0.72, x1: 1.0, z0: -0.165, z1: 0.165, top: DY + 0.031 }],          // the card binder (under the notebook)
+  solids: [
+    { x0: 0.6, x1: 1.08, z0: -0.56, z1: -0.28 },        // PC tower
+    { x0: -1.04, x1: -0.82, z0: -0.38, z1: -0.02 },     // headset
+    { x0: -0.82, x1: -0.42, z0: 0.03, z1: 0.17 },       // keyboard
+    { x0: -0.16, x1: 0.16, z0: -0.66, z1: -0.46 },      // monitor stand
+  ],
+};
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
 // lock screen clock text, like a phone does it: "9:41" and "Saturday, December 20"
@@ -19,7 +30,7 @@ export function lockScreenText(d, locale = 'en-US') {
 }
 
 // is a point roughly where the camera is looking, and close enough to notice?
-export function inGaze(camPos, camDir, p, maxAngleDeg = 24, maxDist = 1.8) {
+export function inGaze(camPos, camDir, p, maxAngleDeg = 34, maxDist = 1.8) {
   const dx = p.x - camPos.x, dy = p.y - camPos.y, dz = p.z - camPos.z, d = Math.hypot(dx, dy, dz);
   if (d > maxDist || d === 0) return false;
   const cos = (dx * camDir.x + dy * camDir.y + dz * camDir.z) / d;
@@ -30,7 +41,16 @@ export function buildClutter(scene) {
   const bodies = [], updates = [];
   const mk = (geo, mat, parent = scene) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
   const rb = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2, h / 2, d / 2) - 1e-5);
-  const phys = (mesh, opt) => { const b = createBody({ x: mesh.position.x, y: mesh.position.y, z: mesh.position.z, ry: mesh.rotation.y, bounds: DESK, ...opt }); b.mesh = mesh; mesh.userData.body = b; bodies.push(b); return b; };
+    const hitGeo = new THREE.BoxGeometry(0.1, 0.04, 0.12), hitMat = new THREE.MeshBasicMaterial({ visible: false });
+  const phys = (mesh, opt = {}) => {
+    const lift = opt.rest !== undefined ? opt.rest - restAt(WORLD, DY, mesh.position.x, mesh.position.z) : 0;
+    const b = createBody({ x: mesh.position.x, y: mesh.position.y, z: mesh.position.z, ry: mesh.rotation.y, bounds: DESK, world: WORLD, lift: Math.max(0, lift), ...opt });
+    b.mesh = mesh; mesh.userData.body = b; bodies.push(b);
+    // a generous invisible hit box: small things on a moving camera are hard to click (Fitts's law)
+    const hit = new THREE.Mesh(hitGeo, hitMat); hit.userData.ptSkip = true; hit.userData.hit = true; mesh.add(hit); b.hit = hit;
+    if (mesh.geometry && mesh.geometry.type === 'PlaneGeometry') hit.rotation.x = Math.PI / 2;
+    return b;
+  };
 
   // ---- materials -------------------------------------------------------------------------------------------------
   const titanium = new THREE.MeshPhysicalMaterial({ color: 0xbab3a8, metalness: 1, roughness: 0.32, normalMap: tex('brushed_normal', { rx: 0.3, ry: 0.3 }), normalScale: new THREE.Vector2(0.05, 0.05) });
@@ -42,7 +62,7 @@ export function buildClutter(scene) {
   const paper = new THREE.MeshPhysicalMaterial({ color: 0xf4f1ea, roughness: 0.93, sheen: 0.4, sheenColor: new THREE.Color(0xffffff), side: THREE.DoubleSide });
 
   // ---- phone, face up near the mouse. Screen wakes when you look at it ------------------------------------------------------
-  const phone = new THREE.Group(); phone.position.set(0.6, DY, 0.06); phone.rotation.y = -0.35; scene.add(phone);
+  const phone = new THREE.Group(); phone.position.set(0.5, DY, -0.13); phone.rotation.y = -0.45; scene.add(phone);
   const PW = 0.0716, PL = 0.1476, PT = 0.0078;
   mk(rb(PW, PT, PL, 0.009), titanium, phone).position.y = PT / 2;
   const front = mk(rb(PW - 0.0012, 0.0008, PL - 0.0012, 0.0088), blackGlass, phone); front.position.y = PT + 0.0001;
@@ -122,13 +142,13 @@ export function buildClutter(scene) {
     const cardTex = (i) => { const c = tradingCard(i); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
     const backTex = (() => { const t = new THREE.CanvasTexture(cardBack()); t.colorSpace = THREE.SRGBColorSpace; return t; })();
     const cardGeo = new THREE.BoxGeometry(0.063, 0.0009, 0.088);
-    const spill = [[0.7, 0.13, 0.5], [0.76, 0.16, -0.4], [0.66, 0.155, 1.3], [0.95, 0.15, 2.2], [0.82, 0.12, 0.2]];
+    const spill = [[0.68, 0.06, 0.5], [0.76, 0.1, -0.4], [0.64, -0.02, 1.3], [0.95, 0.09, 2.2], [0.82, 0.04, 0.2]];
     spill.forEach(([x, z, ry], i) => {
       const front = new THREE.MeshPhysicalMaterial({ map: cardTex(i), roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.05, iridescence: i % 2 ? 1 : 0.3, iridescenceIOR: 1.6, iridescenceThicknessRange: [200, 700] });
       const back = new THREE.MeshPhysicalMaterial({ map: backTex, roughness: 0.3, clearcoat: 0.6 });
       const edge = new THREE.MeshPhysicalMaterial({ color: 0xf2f0ea, roughness: 0.8 });
       const card = mk(cardGeo, [edge, edge, front, back, edge, edge]);
-      card.position.set(x, DY + 0.0005 + i * 0.0009 + (x > 0.73 && Math.abs(z) < 0.17 ? 0.031 : 0), z); card.rotation.y = ry;
+      card.position.set(x, restAt(WORLD, DY, x, z) + 0.0005 + i * 0.0009, z); card.rotation.y = ry;
       phys(card, { rest: card.position.y });
     });
     // two cards half out of the binder's pocket
@@ -153,7 +173,7 @@ export function buildClutter(scene) {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const n = mk(new THREE.PlaneGeometry(0.076, 0.076), new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.85, side: THREE.DoubleSide }));
     n.castShadow = false;
-    if (i < 2) { n.position.set(0.41 - i * 0.84, 1.37 - 0.11 + i * 0.03, -0.497); n.rotation.z = (i ? -1 : 1) * 0.06; }   // stuck to the monitor bezel corners
+    if (i < 2) { n.position.set(i ? -0.47 : 0.47, 1.24 + i * 0.05, -0.496); n.rotation.z = (i ? -1 : 1) * 0.08; }   // stuck on the bezel edge, hanging off the side
     else { n.rotation.set(-Math.PI / 2, 0, 0.3); n.position.set(-0.28, DY + 0.0035, 0.2); phys(n, { rest: n.position.y }); }
   });
   for (let i = 0; i < 2; i++) {                                                          // crumpled paper balls
@@ -161,7 +181,7 @@ export function buildClutter(scene) {
     for (let k = 0; k < p.count; k++) { const v = new THREE.Vector3().fromBufferAttribute(p, k); const f = 0.75 + 0.35 * hash(Math.floor(v.x * 90) * 7 + Math.floor(v.y * 90) * 13 + Math.floor(v.z * 90) * 17 + i); v.multiplyScalar(f); p.setXYZ(k, v.x, v.y, v.z); }
     g.computeVertexNormals();
     const ball = mk(g, new THREE.MeshPhysicalMaterial({ color: 0xf1ede4, roughness: 0.95, flatShading: true }));
-    ball.position.set(-0.25 + i * 0.12, DY + 0.026, -0.18 - i * 0.05);
+    ball.position.set(i ? 0.3 : -0.42, DY + 0.026, i ? -0.2 : -0.06);
     phys(ball, { rest: ball.position.y, mass: 0.6 }).round = true;
   }
   const pen = (x, z, ry, body, cap) => {
@@ -194,7 +214,7 @@ export function buildClutter(scene) {
     impulse(b, { up: flat ? 1.2 : 0.9, side: 0.4, spin: 7, flips: flat || b.round });
     return true;
   };
-  return { update, poke, bodies, pickables: bodies.map((b) => b.mesh) };
+  return { update, poke, bodies, pickables: bodies.map((b) => b.hit) };
 }
 
 // ---- artwork for cards and paper (all original; no trademarked designs) -----------------------------------------------------------
