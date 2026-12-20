@@ -148,3 +148,35 @@ describe('switch.js (portfolio <-> studio, privacy notice)', () => {
     vi.useRealTimers();
   });
 });
+
+describe('library integrations (lazy, with fallbacks)', () => {
+  it('holo foil: adds the shine + glare layers to the featured card and keeps it a link', () => {
+    boot('assets/holo.js');
+    const card = document.querySelector('[data-holo]');
+    expect(card.tagName).toBe('A');
+    expect(card.querySelector('.holo-shine')).toBeTruthy();
+    expect(card.querySelector('.holo-glare')).toBeTruthy();
+    expect(card.querySelector('.holo-shine').getAttribute('aria-hidden')).toBe('true');
+  });
+  it('holo foil: reduced motion leaves the card untouched', () => {
+    globalThis.__media = { '(prefers-reduced-motion: reduce)': true };
+    boot('assets/holo.js');
+    expect(document.querySelector('[data-holo] .holo-shine')).toBeNull();
+    globalThis.__media = {};
+  });
+  it('gradient: inserts a click-through background layer; no WebGL until the section is near', () => {
+    boot('assets/gradient.js');
+    const bg = document.querySelector('#contact > .grad-bg');
+    expect(bg).toBeTruthy(); expect(bg.getAttribute('aria-hidden')).toBe('true');
+    expect(bg.querySelector('canvas')).toBeNull();
+  });
+  it('flow text, retro dither and point cloud wait for their sections (nothing heavy on first load)', () => {
+    boot('assets/flowtext.js', 'assets/retro.js', 'assets/cloud.js');
+    expect(document.querySelector('.flow-live, .cui-dither, .cloud-live')).toBeNull();
+    expect(document.querySelector('[data-flow-text]').textContent).toMatch(/bioinformatics/);   // real text in the DOM
+  });
+  it('the research note is not word-split by the reveal (Pretext owns its layout)', () => {
+    boot('assets/site.js');
+    expect(document.querySelector('[data-flow-text] .wd')).toBeNull();
+  });
+});

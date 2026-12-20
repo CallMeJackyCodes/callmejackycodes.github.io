@@ -141,7 +141,7 @@ function resize() {
   const fit = (sw, sh, fh, fw) => Math.max(sh / fh / (2 * tan), sw / fw / (2 * tan * camera.aspect));
   poses.monitor.pos.set(SCREEN.x, SCREEN.y + 0.012, SCREEN.z + fit(SCREEN.w, SCREEN.h, 0.76, 0.94));
   poses.cintiq.pos.copy(cCenter).addScaledVector(cNormal, fit(CINTIQ.w + 0.1, CINTIQ.h + 0.09, 0.8, 0.94));
-  const d = fit(1.95, 1.0, 0.92, 0.96);
+  const d = Math.min(3.6, fit(1.95, 1.0, 0.92, 0.96));   // on tall phone screens the full-width fit would put the camera behind the back wall
   poses.desk.pos.copy(poses.desk.look).add(V(0, 0.36, 0.93).normalize().multiplyScalar(d));
   buildComposer();
 }

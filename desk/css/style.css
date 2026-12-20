@@ -34,7 +34,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #06070b; fon
 .hud-hint { position: absolute; left: 18px; bottom: 26px; font-size: 11px; letter-spacing: .04em; opacity: .75; max-width: 40ch; text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 12px rgba(0,0,0,.7); }
 body.photo #css3d { visibility: hidden; }
 body.photo .hud-views, body.photo .hud-hint { opacity: .25; }
-@media (max-width: 760px) { .hud-views { top: 64px; } .hud-hint { display: none; } .hud-render { left: 8px; right: 8px; bottom: 8px; justify-content: space-between; overflow-x: auto; } .hud-views button, .hud-render button { padding: 8px 10px; } }
+@media (max-width: 760px) { .hud-views { top: 64px; } .hud-hint { display: none; } .hud-render { left: 8px; right: 8px; bottom: 8px; justify-content: space-between; overflow-x: auto; } .hud-views button, .hud-render button { padding: 8px 10px; white-space: nowrap; flex: none; } }
 
 /* loader */
 #loader { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: 14px; background: radial-gradient(60% 60% at 50% 45%, #1a1410, #06070b);
@@ -291,7 +291,8 @@ body.photo .hud-views, body.photo .hud-hint { opacity: .25; }
 body:has(#loader:not(.done)) #hud { z-index: 11; }
 body:has(#loader:not(.done)) .hud-views, body:has(#loader:not(.done)) .hud-render, body:has(#loader:not(.done)) .hud-hint { visibility: hidden; }
 .hud-title .jy-switch { pointer-events: auto; }
-.hud-privacy { font-size: 12px; color: rgba(242, 236, 228, .85) !important; text-shadow: 0 1px 3px rgba(0,0,0,.9); text-decoration: none; padding: 10px 6px; }
+.hud-privacy { font-size: 12px; color: rgba(242, 236, 228, .9) !important; text-decoration: none; padding: 8px 14px; border-radius: 999px; pointer-events: auto;
+  background: var(--fg-glass); border: .5px solid var(--fg-edge); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }   /* a small glass capsule: stays legible over the bright window */
 .hud-privacy:hover { color: var(--ink) !important; }
 .hud-views.frost, .hud-render.frost { background: var(--fg-glass); }
 

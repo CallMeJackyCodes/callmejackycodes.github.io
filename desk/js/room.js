@@ -6,7 +6,7 @@ import { RoundedBoxGeometry, GLTFLoader, mergeGeometries } from '../vendor/addon
 import { worldVert, glassScreenFrag, rainDropsFrag } from './studio-shaders.js';
 import { notebookPage, ucscPoster, steamSprite, speckle, gpuLabel, detail } from './art.js';
 
-export const SCREEN = { w: 0.86, h: 0.86 * 720 / 1680, x: 0, y: 1.37, z: -0.5 };   // 21:9 ultrawide
+export const SCREEN = { w: 0.86, h: 0.86 * 720 / 1680, x: 0, y: 1.15, z: -0.5 };   // 21:9 ultrawide on a short stand, clear of the pen display
 export const WIN = { w: 1.5, y0: 1.05, y1: 2.2, z: -0.8 };
 
 // ---- textures ------------------------------------------------------------------------------------
@@ -142,7 +142,7 @@ export function buildRoom(scene, renderer, manager) {
   const rainPlane = mesh(new THREE.PlaneGeometry(WIN.w - 0.1, WH - 0.1), rainMat, 0, WCY, WZ - 0.075, { cast: false, receive: false });
   rainPlane.userData.ptSkip = true;
 
-  // vase of flowers on the sill (CC0 Khronos sample asset)
+  // scanned glTF props (CC0 Khronos sample assets)
   const props = {};
   const loadProp = (name, setup) => gltf.load(`models/${name}.glb`, (g) => {
     g.scene.traverse((o) => {
@@ -171,15 +171,39 @@ export function buildRoom(scene, renderer, manager) {
   rbox(0.9, 0.003, 0.36, 0.0015, new THREE.MeshPhysicalMaterial({ color: 0x3d3f44, roughness: 1, sheen: 1, sheenRoughness: 0.7, sheenColor: new THREE.Color(0x6a6c72),
     normalMap: tex('weave_normal', { rx: 40, ry: 16 }), normalScale: new THREE.Vector2(0.4, 0.4) }), -0.2, DY + 0.0015, 0.12, { seg: 1 });
 
-  // ---- ultrawide monitor: thin bezel, curved-back housing, arm stand -------------------------------------------------
-  const B = 0.008;
+  // ---- ultrawide monitor: thin bezel, curved-back housing, short desk stand -------------------------------------------
+  //      A normal 34" ultrawide stand (foot plate + short neck with a cable pass-through) holding the panel low, with a clear
+  //      gap between the screen's bottom edge and the top of the reclined pen display in front of it.
+  const B = 0.008, SB = SCREEN.y - SCREEN.h / 2;                                 // SB: bottom edge of the glass
   rbox(SCREEN.w + B * 2, SCREEN.h + B * 2 + 0.012, 0.012, 0.004, M.blackPlastic, SCREEN.x, SCREEN.y - 0.006, SCREEN.z - 0.007);
-  rbox(SCREEN.w * 0.9, SCREEN.h * 0.8, 0.045, 0.02, M.matteBlack, SCREEN.x, SCREEN.y - 0.01, SCREEN.z - 0.035);
-  rbox(0.16, 0.12, 0.03, 0.012, M.silverAlu, 0, SCREEN.y - 0.02, SCREEN.z - 0.07);
-  rbox(0.05, SCREEN.y - DY - 0.02, 0.026, 0.01, M.silverAlu, 0, (SCREEN.y + DY) / 2 - 0.04, SCREEN.z - 0.09);
-  rbox(0.3, 0.012, 0.2, 0.006, M.silverAlu, 0, DY + 0.006, SCREEN.z - 0.06);
+  rbox(SCREEN.w * 0.9, SCREEN.h * 0.8, 0.045, 0.02, M.matteBlack, SCREEN.x, SCREEN.y - 0.01, SCREEN.z - 0.035);   // back housing
+  rbox(SCREEN.w * 0.6, SCREEN.h * 0.55, 0.02, 0.01, M.matteBlack, SCREEN.x, SCREEN.y - 0.012, SCREEN.z - 0.062);  // rear bulge (electronics)
+  rbox(0.15, 0.11, 0.022, 0.01, M.silverAlu, SCREEN.x, SCREEN.y - 0.03, SCREEN.z - 0.08);                       // VESA mount / hinge
+  {
+    const NZ = SCREEN.z - 0.104, NT = 0.024, base = DY + 0.012, top = SCREEN.y - 0.005, NW = 0.072, NH = top - base;
+    // neck: extruded with a real cable pass-through cut out of its lower half, small bevels on every edge
+    const nk = new THREE.Shape(), r = 0.012, hw = NW / 2;
+    nk.moveTo(-hw + r, 0); nk.lineTo(hw - r, 0); nk.quadraticCurveTo(hw, 0, hw, r); nk.lineTo(hw * 0.86, NH - r); nk.quadraticCurveTo(hw * 0.86, NH, hw * 0.86 - r, NH);
+    nk.lineTo(-hw * 0.86 + r, NH); nk.quadraticCurveTo(-hw * 0.86, NH, -hw * 0.86, NH - r); nk.lineTo(-hw, r); nk.quadraticCurveTo(-hw, 0, -hw + r, 0);
+    const hole = new THREE.Path(), hr = 0.013, hy0 = 0.045, hy1 = Math.min(NH * 0.42, 0.11);
+    hole.absarc(0, hy0, hr, Math.PI, 0, false); hole.absarc(0, hy1, hr, 0, Math.PI, false); nk.holes.push(hole);
+    const neckGeo = new THREE.ExtrudeGeometry(nk, { depth: NT - 0.004, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 3, curveSegments: 16 });
+    neckGeo.translate(0, 0, -(NT - 0.004) / 2);
+    mesh(neckGeo, M.silverAlu, SCREEN.x, base, NZ);
+    // foot: a slim crescent-fronted plate, the neck sits at its back
+    const ft = new THREE.Shape(), FW = 0.36, FD = 0.21, fr = 0.05;
+    ft.moveTo(-FW / 2 + fr, 0); ft.lineTo(FW / 2 - fr, 0); ft.quadraticCurveTo(FW / 2, 0, FW / 2, fr * 0.8);
+    ft.quadraticCurveTo(FW / 2 - 0.02, FD * 0.75, 0, FD); ft.quadraticCurveTo(-FW / 2 + 0.02, FD * 0.75, -FW / 2, fr * 0.8); ft.quadraticCurveTo(-FW / 2, 0, -FW / 2 + fr, 0);
+    const footGeo = new THREE.ExtrudeGeometry(ft, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 4, curveSegments: 24 });
+    footGeo.rotateX(Math.PI / 2); footGeo.translate(0, 0.011, 0);              // shape y -> +z (toward the viewer), plate top at y≈0.014
+    mesh(footGeo, M.silverAlu, SCREEN.x, DY, NZ - 0.035);
+    rbox(0.09, 0.006, 0.05, 0.003, M.matteBlack, SCREEN.x, DY + 0.0145, NZ, { cast: false });      // collar where the neck meets the foot
+    // the display cable running down the back of the neck and out through the pass-through
+    tube([[0.012, SCREEN.y - 0.09, SCREEN.z - 0.093], [0.006, top - 0.06, NZ - 0.02], [0, base + hy1 + 0.01, NZ - 0.004], [0, base + (hy0 + hy1) / 2, NZ], [0, base + hy0 - 0.008, NZ - 0.02], [-0.012, DY + 0.006, NZ - 0.06], [-0.06, DY + 0.004, NZ - 0.15]],
+      0.0028, M.matteBlack, scene, 64);
+  }
   // logo strip on the chin catches the light
-  rbox(0.05, 0.002, 0.001, 0.0005, M.chrome, 0, SCREEN.y - SCREEN.h / 2 - 0.009, SCREEN.z - 0.0005, { cast: false });
+  rbox(0.05, 0.002, 0.001, 0.0005, M.chrome, 0, SB - 0.009, SCREEN.z - 0.0005, { cast: false });
   const screenMat = new THREE.ShaderMaterial({
     vertexShader: worldVert, fragmentShader: glassScreenFrag, blending: THREE.NoBlending,
     uniforms: { uCube: { value: null }, uCam: { value: new THREE.Vector3() }, uFlash: { value: 0 }, uStrength: { value: 1 } },
@@ -273,49 +297,96 @@ export function buildRoom(scene, renderer, manager) {
     cyl(0.0038, 0.0038, 0.008, M.silverAlu, 0.079, 0, 0, o);
     cyl(0.0035, 0.0035, 0.008, new THREE.MeshPhysicalMaterial({ color: 0xe58f9a, roughness: 0.9 }), 0.087, 0, 0, o);
   };
-  [[-0.84, -0.2, 0.4, 0xe8b923], [-0.6, -0.42, 2.1, 0xe8b923], [0.42, -0.3, -0.7, 0x2d6fb8], [-0.95, 0.02, 1.1, 0xc0392b], [0.24, -0.58, 2.8, 0xe8b923]].forEach((p) => pencil(...p));
+  [[-0.67, -0.17, 0.4, 0xe8b923], [-0.6, -0.42, 2.1, 0xe8b923], [0.42, -0.3, -0.7, 0x2d6fb8], [-0.62, -0.02, 1.1, 0xc0392b], [0.24, -0.58, 2.8, 0xe8b923]]   // kept clear of the headset (clutter.js HEADSET).forEach((p) => pencil(...p));
 
   // ---- the PC: mid-tower with a 4 mm tempered-glass side, AIO, three front fans, big GPU ------------------------------------------
   const pc = buildPC();
   function buildPC() {
-    const W = 0.235, H = 0.49, D = 0.46, g = group(0.84, DY, -0.42, 1.78), P = { parent: g };
+    // Local frame: -x is the tempered-glass side, +x the motherboard tray, +z the front (mesh, radiator, fans), -z the rear I/O.
+    // Turned so the glass faces the room nearly square-on (pi/2 would be dead straight), a sliver of the front mesh showing.
+    const W = 0.235, H = 0.49, D = 0.46, g = group(0.82, DY + 0.012, -0.42, 0.5), P = { parent: g };   // front (fans) toward the camera, turned ~28 deg so the left glass side shows
     const caseM = new THREE.MeshPhysicalMaterial({ color: 0x0e0e10, metalness: 0.6, roughness: 0.45, clearcoat: 0.2, normalMap: tex('brushed_normal', { rx: 3, ry: 3 }), normalScale: new THREE.Vector2(0.05, 0.05) });
     const mesh8 = new THREE.MeshPhysicalMaterial({ color: 0x0b0b0c, roughness: 0.6, metalness: 0.4, normalMap: tex('weave_normal', { rx: 18, ry: 30 }), normalScale: new THREE.Vector2(1.5, 1.5) });
+    const sleeve = (rx) => new THREE.MeshPhysicalMaterial({ color: 0x141416, roughness: 0.75, sheen: 0.6, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x3c3c42),
+      normalMap: tex('weave_normal', { rx, ry: 1 }), normalScale: new THREE.Vector2(0.7, 0.7) });
+    const V = (a) => new THREE.Vector3(...a);
+    const bezierTube = (p0, d0, p3, d3, k0, k3, r, mat) => mesh(new THREE.TubeGeometry(new THREE.CubicBezierCurve3(V(p0), V(p0).addScaledVector(V(d0), k0), V(p3).addScaledVector(V(d3), k3), V(p3)), 72, r, 16), mat, 0, 0, 0, P);
+    // ribbon of individually sleeved wires (24-pin, 16-pin) following one path, spread along `side`
+    const wires = (pts, n, gap, r, side, mat) => { for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * gap; tube(pts.map((p) => p.map((v, j) => v + side[j] * o)), r, mat, g, 56); } };
+
     // shell: solid right panel, top, bottom, front mesh, rear
     rbox(0.006, H, D, 0.003, caseM, W / 2 - 0.003, H / 2, 0, P);
     rbox(W, 0.01, D, 0.004, caseM, 0, H - 0.005, 0, P);
     rbox(W, 0.018, D, 0.006, caseM, 0, 0.009, 0, P);
-    rbox(W, H, 0.012, 0.004, mesh8, 0, H / 2, D / 2 - 0.006, P);
+    // perforated front: a hex-hole steel mesh, so the front fans and their light show through like a real mesh case
+    const holes = document.createElement('canvas'); holes.width = holes.height = 64;
+    { const g2 = holes.getContext('2d'); if (g2) { g2.fillStyle = '#fff'; g2.fillRect(0, 0, 64, 64); g2.fillStyle = '#000';
+      for (const [hx, hy] of [[16, 16], [48, 16], [0, 48], [32, 48], [64, 48]]) { g2.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + Math.PI / 6; g2.lineTo(hx + Math.cos(a) * 12, hy + Math.sin(a) * 12); } g2.fill(); } } }
+    const holeMap = new THREE.CanvasTexture(holes); holeMap.wrapS = holeMap.wrapT = THREE.RepeatWrapping; holeMap.repeat.set(22, 46);
+    const frontMesh = new THREE.MeshPhysicalMaterial({ color: 0x0c0c0e, roughness: 0.55, metalness: 0.6, alphaMap: holeMap, alphaTest: 0.5, side: THREE.DoubleSide });
+    rbox(W, H, 0.004, 0.002, frontMesh, 0, H / 2, D / 2 - 0.004, P);
+    for (const [fw, fh, fx, fy] of [[W, 0.02, 0, 0.01], [W, 0.02, 0, H - 0.01], [0.012, H, -W / 2 + 0.006, H / 2], [0.012, H, W / 2 - 0.006, H / 2]])
+      rbox(fw, fh, 0.012, 0.003, mesh8, fx, fy, D / 2 - 0.006, P);                       // solid frame around the mesh
     rbox(W, H, 0.006, 0.002, caseM, 0, H / 2, -D / 2 + 0.003, P);
     for (const [x, z] of [[-0.09, -0.19], [0.09, -0.19], [-0.09, 0.19], [0.09, 0.19]]) cyl(0.012, 0.014, 0.012, M.softTouch, x, -0.006, z, P);
     // glass side: 4 mm slab with polished edges, held by four thumb screws
     const glass = rbox(0.004, H - 0.012, D - 0.012, 0.0018, M.smokedGlass, -W / 2 + 0.002, H / 2, 0, { ...P, cast: false });
     glass.userData.isGlass = true;
     for (const y of [0.03, H - 0.03]) for (const z of [-D / 2 + 0.025, D / 2 - 0.025]) cyl(0.006, 0.006, 0.008, M.chrome, -W / 2 - 0.002, y, z, { ...P, rz: Math.PI / 2, seg: 24 });
-    // motherboard: textured PCB, VRM heatsinks, chipset, M.2 shield
-    const mbTex = canvasTex(pcbTexture());
-    rbox(0.004, 0.305, 0.244, 0.002, new THREE.MeshPhysicalMaterial({ map: mbTex, roughness: 0.55, metalness: 0.2, clearcoat: 0.4 }), W / 2 - 0.03, 0.3, -0.07, P);
-    rbox(0.02, 0.09, 0.025, 0.003, M.silverAlu, W / 2 - 0.042, 0.39, -0.17, P);
-    rbox(0.02, 0.025, 0.11, 0.003, M.silverAlu, W / 2 - 0.042, 0.43, -0.1, P);
-    rbox(0.012, 0.05, 0.05, 0.004, caseM, W / 2 - 0.038, 0.18, 0.0, P);
-    rbox(0.008, 0.025, 0.11, 0.003, M.silverAlu, W / 2 - 0.036, 0.25, -0.08, P);
-    // RAM: four DIMMs with diffused RGB light bars
+
+    // motherboard (ATX, 305 x 244 mm) against the tray, top-rear corner under the top panel by the rear I/O
+    const MBF = W / 2 - 0.032;                                                     // front face of the board (x)
+    rbox(0.004, 0.305, 0.244, 0.002, new THREE.MeshPhysicalMaterial({ map: canvasTex(pcbTexture()), roughness: 0.55, metalness: 0.2, clearcoat: 0.4 }), MBF + 0.002, 0.315, -0.093, P);
+    rbox(0.02, 0.1, 0.024, 0.003, M.silverAlu, MBF - 0.01, 0.39, -0.19, P);       // VRM heatsinks, rear and top
+    rbox(0.02, 0.024, 0.1, 0.003, M.silverAlu, MBF - 0.01, 0.445, -0.12, P);
+    rbox(0.024, 0.1, 0.022, 0.003, caseM, MBF - 0.012, 0.395, -0.208, P);         // rear I/O shroud
+    rbox(0.01, 0.05, 0.05, 0.004, caseM, MBF - 0.005, 0.2, -0.02, P);             // chipset
+    rbox(0.006, 0.05, 0.13, 0.002, M.silverAlu, MBF - 0.003, 0.215, -0.125, P);   // lower M.2 heatsink plate
+    for (const y of [0.235, 0.205]) rbox(0.001, 0.002, 0.11, 0.0005, M.matteBlack, MBF - 0.0062, y, -0.125, { ...P, cast: false });
+    rbox(0.006, 0.022, 0.08, 0.002, M.silverAlu, MBF - 0.003, 0.322, -0.1, P);     // M.2 shield
+    rbox(0.008, 0.007, 0.09, 0.002, M.silverAlu, MBF - 0.004, 0.29, -0.13, P);     // reinforced PCIe x16 slot
+    // 24-pin: connector on the board's front edge, wires through the tray grommet
+    rbox(0.012, 0.055, 0.012, 0.002, M.blackPlastic, MBF - 0.006, 0.33, 0.02, P);
+    wires([[MBF - 0.008, 0.33, 0.026], [MBF - 0.008, 0.33, 0.04], [MBF + 0.01, 0.33, 0.052], [W / 2 - 0.008, 0.33, 0.056]], 6, 0.0085, 0.0028, [0, 1, 0], sleeve(6));
+
+    // RAM: four DIMMs with diffused RGB light bars (facing the glass)
     const ramLED = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xff2b5e, emissiveIntensity: 3, roughness: 0.3 });
     for (let i = 0; i < 4; i++) {
-      const z = 0.005 + i * 0.011;
-      rbox(0.042, 0.133, 0.007, 0.002, caseM, W / 2 - 0.055, 0.33, z, P);
-      rbox(0.008, 0.133, 0.006, 0.002, ramLED, W / 2 - 0.08, 0.33, z, { ...P, cast: false });
+      const z = -0.027 + i * 0.0095;
+      rbox(0.04, 0.133, 0.007, 0.002, caseM, MBF - 0.02, 0.38, z, P);
+      rbox(0.002, 0.128, 0.0072, 0.0008, M.silverAlu, MBF - 0.03, 0.38, z, { ...P, cast: false });
+      rbox(0.007, 0.13, 0.006, 0.002, ramLED, MBF - 0.0435, 0.38, z, { ...P, cast: false });
     }
-    // CPU AIO pump head with an LCD ring
-    const pump = group(W / 2 - 0.055, 0.33, -0.08, 0, g); pump.rotation.z = Math.PI / 2;
+
+    // AIO pump head on the CPU, LCD + LED ring facing the glass
+    const PZ = -0.115, PY = 0.38;
+    const pump = group(MBF - 0.02, PY, PZ, 0, g); pump.rotation.z = -Math.PI / 2;
     cyl(0.032, 0.034, 0.04, M.blackPlastic, 0, 0, 0, { parent: pump });
+    cyl(0.035, 0.035, 0.006, M.silverAlu, 0, 0.012, 0, { parent: pump });
     const ringMat = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0x39d0ff, emissiveIntensity: 4 });
-    mesh(new THREE.TorusGeometry(0.03, 0.0018, 12, 64), ringMat, 0, -0.0205, 0, { parent: pump, rx: Math.PI / 2, cast: false });
+    mesh(new THREE.TorusGeometry(0.0305, 0.0018, 12, 64), ringMat, 0, -0.0205, 0, { parent: pump, rx: Math.PI / 2, cast: false });
     cyl(0.027, 0.027, 0.002, new THREE.MeshStandardMaterial({ color: 0x050608, emissive: 0x0b2c45, emissiveIntensity: 2, roughness: 0.1 }), 0, -0.021, 0, { parent: pump, cast: false });
-    tube([[W / 2 - 0.075, 0.35, -0.08], [-0.02, 0.38, -0.02], [-0.01, 0.4, 0.15], [0, 0.42, 0.2]], 0.006, M.softTouch, g);
-    tube([[W / 2 - 0.075, 0.31, -0.08], [-0.03, 0.33, 0.0], [-0.02, 0.33, 0.15], [0, 0.32, 0.2]], 0.006, M.softTouch, g);
-    // 280 mm radiator + three 140 mm fans at the front, one exhaust fan at the rear
-    rbox(0.03, 0.44, 0.15, 0.003, caseM, 0, 0.26, D / 2 - 0.035, { ...P, ry: Math.PI / 2 });
+
+    // 280 mm radiator at the front: two 140 mm fans pulling through it, end tank on top with both barbed fittings
+    const RZ = D / 2 - 0.031, RTOP = 0.42, ETY = RTOP + 0.017;
+    rbox(0.126, 0.28, 0.027, 0.002, mesh8, 0, RTOP - 0.14, RZ, P);                // fin core
+    for (const s of [-1, 1]) rbox(0.009, 0.296, 0.028, 0.002, caseM, s * 0.067, RTOP - 0.148, RZ, P);   // side rails
+    rbox(0.143, 0.034, 0.036, 0.008, M.blackPlastic, 0, ETY, RZ, P);              // end tank
+    rbox(0.143, 0.016, 0.03, 0.005, M.blackPlastic, 0, RTOP - 0.288, RZ, P);      // return cap
+    const tankFace = RZ - 0.018, pumpSide = Math.sqrt(0.034 * 0.034 - 0.012 * 0.012);
+    const aio = sleeve(60), ferrule = new THREE.MeshPhysicalMaterial({ color: 0x0c0c0e, roughness: 0.35, clearcoat: 0.6 });
+    const pumpDir = [-0.62, 0, 0.785];                                             // swivel elbows angle toward the glass and front
+    [[0.012, -0.018], [-0.012, 0.016]].forEach(([dy, tx]) => {
+      // pump side: stub out of the housing, swivel elbow, crimped ferrule
+      const b0 = [MBF - 0.026, PY + dy, PZ + pumpSide - 0.002], b1 = [b0[0], b0[1], b0[2] + 0.008];
+      rod(b0, b1, 0.0068, M.blackPlastic, g);
+      const f1 = b1.map((v, i) => v + pumpDir[i] * 0.016);
+      rod(b1, f1, 0.0074, ferrule, g); cyl(0.0078, 0.0078, 0.0015, M.silverAlu, ...b1.map((v, i) => v + pumpDir[i] * 0.003), { parent: g, ry: 0 }).quaternion.setFromUnitVectors(UP, V(pumpDir).normalize());
+      // end-tank side: barbed fitting + ferrule pointing back into the case
+      const e0 = [tx, ETY, tankFace], e1 = [tx, ETY, tankFace - 0.008], e2 = [tx, ETY, tankFace - 0.022];
+      rod(e0, e1, 0.0062, M.silverAlu, g); rod(e1, e2, 0.0074, ferrule, g);
+      bezierTube(f1, pumpDir, e2, [0, 0, -1], 0.075, 0.095, 0.0062, aio);
+    });
     const fans = [];
     const fan = (x, y, z, ry, size, ledColor) => {
       const fg = group(x, y, z, ry, g);
@@ -337,30 +408,75 @@ export function buildRoom(scene, renderer, manager) {
       fans.push({ rotor, speed: 9 + Math.random() * 3 }); return led;
     };
     const frontLED = 0xff3c7a;
-    [0.135, 0.275, 0.415].forEach((y) => fan(0, y, D / 2 - 0.07, 0, 0.14, frontLED));
-    fan(0.01, 0.37, -D / 2 + 0.02, 0, 0.12, 0x39d0ff);
-    // GPU: triple-slot card, metal shroud, glowing edge strip, backplate, PCIe bracket, 12VHPWR cable
-    const gpu = group(0.02, 0.2, -0.02, 0, g);
-    rbox(0.06, 0.135, 0.33, 0.008, new THREE.MeshPhysicalMaterial({ color: 0x1a1b1f, metalness: 0.85, roughness: 0.3, clearcoat: 0.3 }), 0, 0, 0, { parent: gpu });
-    rbox(0.004, 0.13, 0.32, 0.0015, M.silverAlu, 0.032, 0, 0, { parent: gpu });
+    [RTOP - 0.21, RTOP - 0.07].forEach((y) => fan(0, y, RZ - 0.0265, Math.PI, 0.14, frontLED));   // LED side faces into the case
+    fan(0, 0.385, -D / 2 + 0.02, 0, 0.12, 0x39d0ff);                                              // rear exhaust
+
+    // GPU: RTX 5090 Founders-Edition-like, 304 x 137 x 2 slots. In the x16 slot it lies flat: length front-to-back (z),
+    // height out from the board toward the glass (x), thickness vertical (y), fans facing down, backplate up.
+    const GL = 0.304, GH = 0.137, GT = 0.04, gpu = group(MBF - 0.004 - GH / 2, 0.278, -D / 2 + 0.006 + 0.0015 + GL / 2, 0, g), GP = { parent: gpu };
+    const gun = new THREE.MeshPhysicalMaterial({ color: 0x2a2c31, metalness: 0.9, roughness: 0.33, clearcoat: 0.35, clearcoatRoughness: 0.3,
+      normalMap: tex('brushed_normal', { rx: 1, ry: 4 }), normalScale: new THREE.Vector2(0.12, 0.12) });
+    const fin = new THREE.MeshStandardMaterial({ color: 0xaeb2b8, metalness: 1, roughness: 0.32 });
+    const plate = (holes, y) => {                                                 // a die-cast face (x = card height, z = length)
+      const sh = new THREE.Shape(), a = GH / 2 - 0.0015, b = GL / 2 - 0.002, r = 0.006;
+      sh.moveTo(-a + r, -b); sh.lineTo(a - r, -b); sh.quadraticCurveTo(a, -b, a, -b + r); sh.lineTo(a, b - r); sh.quadraticCurveTo(a, b, a - r, b);
+      sh.lineTo(-a + r, b); sh.quadraticCurveTo(-a, b, -a, b - r); sh.lineTo(-a, -b + r); sh.quadraticCurveTo(-a, -b, -a + r, -b);
+      holes.forEach((h) => sh.holes.push(h));
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.0024, bevelEnabled: true, bevelSize: 0.0008, bevelThickness: 0.0008, bevelSegments: 1, curveSegments: 40 });
+      geo.rotateX(-Math.PI / 2); return mesh(geo, gun, 0, y, 0, GP);
+    };
+    const FZ = 0.077, FR = 0.056, WZ0 = 0.056, WZ1 = 0.142;
+    plate([FZ, -FZ].map((z) => { const p = new THREE.Path(); p.absarc(0, z, FR + 0.001, 0, Math.PI * 2, true); return p; }), -GT / 2);
+    plate([1, -1].map((s) => { const p = new THREE.Path(); p.moveTo(-0.056, s * WZ0); p.lineTo(0.056, s * WZ0); p.lineTo(0.056, s * WZ1); p.lineTo(-0.056, s * WZ1); p.closePath(); return p; }), GT / 2 - 0.0032);
+    // frame: glass-side edge with the lit centre block, board-side rail, end caps
+    for (const y of [GT / 2 - 0.004, -GT / 2 + 0.004]) rbox(0.005, 0.007, GL, 0.002, gun, -GH / 2 + 0.0025, y, 0, GP);
+    rbox(0.0016, 0.0016, GL - 0.012, 0.0007, M.silverAlu, -GH / 2 - 0.0002, GT / 2 - 0.0085, 0, { ...GP, cast: false });
+    rbox(0.0016, 0.0016, GL - 0.012, 0.0007, M.silverAlu, -GH / 2 - 0.0002, -GT / 2 + 0.0085, 0, { ...GP, cast: false });
+    rbox(0.007, GT, 2 * WZ0, 0.002, gun, -GH / 2 + 0.0035, 0, 0, GP);
+    rbox(0.005, GT, GL, 0.002, gun, GH / 2 - 0.0025, 0, 0, GP);
+    for (const s of [-1, 1]) rbox(GH, GT, 0.01, 0.003, gun, 0, 0, s * (GL / 2 - 0.005), GP);
+    rbox(GH - 0.012, GT - 0.008, 2 * WZ0 - 0.004, 0.002, M.matteBlack, 0, 0, 0, GP);   // PCB + vapour chamber core
+    // flow-through fin stacks at both ends, seen through the edge and the backplate windows
+    const fins = [];
+    for (const s of [-1, 1]) for (let z = WZ0 + 0.0015; z < WZ1; z += 0.0021) { const fg2 = new THREE.BoxGeometry(GH - 0.014, GT - 0.01, 0.0004); fg2.translate(0, 0, s * z); fins.push(fg2); }
+    mesh(mergeGeometries(fins), fin, 0, 0, 0, { ...GP, cast: false });
+    for (const s of [-1, 1]) for (const x of [-0.03, 0, 0.03]) cyl(0.003, 0.003, WZ1 - WZ0, M.chrome, x, 0.004, s * (WZ0 + WZ1) / 2, { ...GP, rx: Math.PI / 2, seg: 12 });   // heat pipes
+    // two fans, facing down, with tip rings like the FE's
+    const gpuBlade = new THREE.Shape(); gpuBlade.moveTo(0, 0); gpuBlade.quadraticCurveTo(0.017, 0.016, 0.011, 0.04); gpuBlade.quadraticCurveTo(-0.004, 0.028, -0.006, 0);
+    const bladeGeo2 = new THREE.ExtrudeGeometry(gpuBlade, { depth: 0.001, bevelEnabled: false, curveSegments: 12 });
+    const gpuFanMat = new THREE.MeshPhysicalMaterial({ color: 0x111114, roughness: 0.5, clearcoat: 0.3 });
+    for (const z of [FZ, -FZ]) {
+      const fg = new THREE.Group(); fg.position.set(0, -GT / 2 + 0.008, z); fg.rotation.x = Math.PI / 2; gpu.add(fg);   // local +z points down
+      const rotor = new THREE.Group(); fg.add(rotor);
+      cyl(0.019, 0.019, 0.01, gpuFanMat, 0, 0, 0, { parent: rotor, rx: Math.PI / 2, cast: false });
+      cyl(0.012, 0.012, 0.001, M.silverAlu, 0, 0, 0.0055, { parent: rotor, rx: Math.PI / 2, cast: false });
+      for (let i = 0; i < 7; i++) { const b = mesh(bladeGeo2, gpuFanMat, 0, 0, 0, { parent: rotor, cast: false }); b.rotation.set(0.45, 0, (i / 7) * Math.PI * 2); b.translateY(0.014); }
+      mesh(new THREE.TorusGeometry(FR - 0.003, 0.0015, 8, 64), gpuFanMat, 0, 0, 0, { parent: rotor, cast: false });
+      fans.push({ rotor, speed: 6 + Math.random() * 2 });
+    }
+    // the lit edge text, facing the glass
     const strip = new THREE.MeshStandardMaterial({ map: canvasTex(gpuLabel()), emissive: 0xffffff, emissiveMap: canvasTex(gpuLabel()), emissiveIntensity: 1.6, roughness: 0.4 });
-    rbox(0.003, 0.016, 0.16, 0.001, strip, -0.031, 0.05, 0.04, { parent: gpu, cast: false });
-    rbox(0.012, 0.004, 0.3, 0.001, new THREE.MeshStandardMaterial({ color: 0, emissive: 0xff3c7a, emissiveIntensity: 3 }), -0.024, 0.067, 0, { parent: gpu, cast: false });
-    rbox(0.06, 0.12, 0.002, 0.001, M.silverAlu, 0, 0, -0.168, { parent: gpu });
-    tube([[-0.01, 0.07, 0.1], [-0.01, 0.12, 0.11], [0.04, 0.16, 0.14], [0.09, 0.16, 0.16]], 0.0045, new THREE.MeshPhysicalMaterial({ color: 0x111114, roughness: 0.8, sheen: 0.6, sheenColor: new THREE.Color(0x555555), normalMap: tex('weave_normal', { rx: 8, ry: 1 }) }), gpu);
-    rbox(0.012, 0.08, 0.012, 0.002, M.chrome, -0.005, -0.11, 0.12, { parent: gpu });        // support stand
-    // PSU shroud with a ventilated cut-out, 24-pin cable
+    mesh(new THREE.PlaneGeometry(0.068, 0.0106), strip, -GH / 2 - 0.0002, 0.001, -0.016, { ...GP, ry: -Math.PI / 2, cast: false });
+    // PCIe bracket at the rear, through the slot covers
+    rbox(0.12, 0.042, 0.0015, 0.0006, M.silverAlu, 0.006, 0, -GL / 2 - 0.0015, GP);
+    // angled 16-pin power connector recessed in the edge, sleeved 12V-2x6 cable down into the PSU shroud
+    const conn = rbox(0.016, 0.011, 0.02, 0.002, M.blackPlastic, -GH / 2 - 0.002, 0.004, 0.032, { ...GP, rz: 0.35 });
+    conn.castShadow = false;
+    const c0 = [gpu.position.x - GH / 2 - 0.009, gpu.position.y + 0.007, gpu.position.z + 0.032];
+    wires([c0, [c0[0] - 0.014, c0[1] + 0.003, c0[2] + 0.001], [-0.094, c0[1] - 0.03, c0[2] + 0.006], [-0.098, 0.19, c0[2] + 0.016], [-0.094, 0.118, c0[2] + 0.026], [-0.09, 0.098, c0[2] + 0.03]],
+      6, 0.0034, 0.0016, [0, 0, 1], sleeve(30));
+
+    // PSU shroud with a ventilated cut-out
     rbox(W - 0.012, 0.09, D - 0.02, 0.004, caseM, 0, 0.063, 0, P);
     rbox(0.003, 0.05, 0.1, 0.002, mesh8, -W / 2 + 0.008, 0.07, 0.12, P);
-    tube([[W / 2 - 0.04, 0.25, 0.06], [W / 2 - 0.02, 0.24, 0.08], [W / 2 - 0.01, 0.16, 0.08]], 0.007, M.softTouch, g);
     // RGB light inside the case (it's what lights the desk around it)
-    const caseLight = new THREE.PointLight(0xff3c7a, 0.35, 1.0, 2); caseLight.position.set(-0.05, 0.3, 0.05); g.add(caseLight);
+    const caseLight = new THREE.PointLight(0xff4f86, 0.24, 1.0, 2); caseLight.position.set(-0.05, 0.22, 0.05); g.add(caseLight);   // kept low and soft so the black AIO tubes read black, not magenta
     const caseLight2 = new THREE.PointLight(0x39d0ff, 0.25, 0.9, 2); caseLight2.position.set(0.0, 0.36, -0.15); g.add(caseLight2);
     const glows = [ramLED, ringMat];
     pulses.push((t, dt) => {
       fans.forEach((f) => { f.rotor.rotation.z += f.speed * dt; });
       const k = 0.75 + 0.25 * Math.sin(t * 1.4);
-      ramLED.emissive.setHSL((t * 0.04) % 1, 0.9, 0.55); caseLight.intensity = 0.25 * k + 0.1;
+      ramLED.emissive.setHSL((t * 0.04) % 1, 0.9, 0.55); caseLight.intensity = 0.17 * k + 0.07;
       ringMat.emissiveIntensity = 3 + Math.sin(t * 2.2) * 0.8;
     });
     return { group: g, glows };
@@ -474,7 +590,7 @@ export function buildRoom(scene, renderer, manager) {
   const salt = { level: 1 };
 
   // ---- zebra haworthia (Haworthiopsis attenuata) in a speckled stoneware pot, on the desk ----------------------------------------------------------
-  buildHaworthia(0.6, DY, -0.28);
+  buildHaworthia(0.5, DY, -0.34);                                   // in front of the monitor's right corner, clear of the PC
   function buildHaworthia(x, y, z) {
     const g = group(x, y, z, 0.4);
     const potMat = new THREE.MeshPhysicalMaterial({ map: canvasTex(speckle('#e9e4da', ['#5a514a', '#8a7f75', '#c3b8aa'], 9)), roughness: 0.55, clearcoat: 0.6, clearcoatRoughness: 0.3 });
@@ -512,9 +628,76 @@ export function buildRoom(scene, renderer, manager) {
     geo.computeVertexNormals(); return geo;
   }
 
-  // ---- scanned props: houseplant in the corner, flowers on the sill, speaker, chair, water bottle ----------------------------------------------------
+  // ---- air plants (Tillandsia) in a hand-blown glass globe on the sill, behind the monitor --------------------------------------------------
+  buildAirPlantOrb(0.575, WIN.y0, WZ + 0.055);
+  function buildAirPlantOrb(x, y, z) {
+    const g = group(x, y, z, -0.5), R = 0.078, T = 0.0025, cy = R * 0.94, neckR = 0.036;
+    // one closed lathe profile: outer skin from the flat foot up to a short rolled lip, back down the inner skin
+    const prof = [], outer = [], a0 = Math.acos((cy - 0.0) / R), a1 = Math.PI - Math.asin(neckR / R);
+    for (let i = 0; i <= 28; i++) { const a = a0 + (a1 - a0) * (i / 28); outer.push([Math.sin(a) * R, cy - Math.cos(a) * R]); }
+    const yTop = outer[outer.length - 1][1];
+    prof.push([0, 0], [Math.sin(a0) * R * 0.98, 0]);
+    for (const p of outer) prof.push(p);
+    prof.push([neckR, yTop + 0.008], [neckR + 0.0035, yTop + 0.0105], [neckR + 0.0015, yTop + 0.0135], [neckR - T * 0.6, yTop + 0.012], [neckR - T, yTop + 0.006]);  // short neck + rolled lip
+    for (let i = outer.length - 1; i >= 0; i--) { const [px, py] = outer[i], k = (R - T) / R; prof.push([px * k, cy + (py - cy) * k]); }
+    prof.push([0, T * 1.8]);
+    const orbMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, transmission: 1, thickness: 0.005, ior: 1.5, specularIntensity: 1,
+      attenuationColor: new THREE.Color(0xd9efe4), attenuationDistance: 0.25, clearcoat: 0.6, clearcoatRoughness: 0.03, side: THREE.DoubleSide });
+    const orb = lathe(prof, orbMat, 0, 0, 0, { parent: g, seg: 72 }); orb.userData.isGlass = true; orb.castShadow = false;
+    // bed: pale sand, a cushion of reindeer moss and a few river pebbles inside the globe
+    cyl(0.05, 0.034, 0.016, new THREE.MeshPhysicalMaterial({ color: 0xd8cbb0, roughness: 1, normalMap: tex('plaster_normal', { rx: 0.4, ry: 0.4 }), normalScale: new THREE.Vector2(2, 2) }), 0, 0.011, 0, { parent: g, cast: false, seg: 40 });
+    const bedGeos = [];
+    for (let i = 0; i < 22; i++) {
+      const a = hash(i + 300) * 6.283, r = 0.012 + Math.sqrt(hash(i + 320)) * 0.03, moss = i < 14;
+      const bg = new THREE.IcosahedronGeometry(moss ? 0.008 + hash(i + 340) * 0.005 : 0.005 + hash(i + 360) * 0.004, moss ? 2 : 1);
+      const bp = bg.attributes.position;
+      for (let k = 0; k < bp.count; k++) { const f = moss ? 0.8 + 0.35 * hash(k * 7 + i) : 1; bp.setXYZ(k, bp.getX(k) * f, bp.getY(k) * f * (moss ? 0.7 : 0.55), bp.getZ(k) * f); }
+      bg.computeVertexNormals(); bg.translate(Math.cos(a) * r, 0.021, Math.sin(a) * r);
+      bedGeos.push(colourise(bg, moss ? new THREE.Color().setHSL(0.17 + hash(i) * 0.05, 0.25, 0.62 + hash(i + 1) * 0.12) : new THREE.Color().setHSL(0.07, 0.06, 0.35 + hash(i + 2) * 0.35)));
+    }
+    mesh(mergeGeometries(bedGeos), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.95, sheen: 0.6, sheenRoughness: 0.8, sheenColor: new THREE.Color(0xe8eedd) }), 0, 0, 0, { parent: g, cast: false });
+    // the air plants: rosettes of thin, channelled, tapering leaves that curl outward; silver trichome fuzz = sheen + roughness
+    const leafMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.78, sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color(0xe9efe2), side: THREE.DoubleSide });
+    const rosette = (ox, oz, tilt, tiltDir, n, L, seed) => {
+      const geos = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+      for (let i = 0; i < n; i++) {
+        const t = i / n, h = (k) => hash(seed * 97 + i * 13 + k);
+        const len = L * (0.55 + 0.45 * (1 - t) + 0.15 * h(1)), w0 = 0.0048 * (0.8 + 0.4 * h(2)), splay = 0.15 + (1 - t) * 0.85 + h(3) * 0.15, curl = 0.5 + (1 - t) * 0.7 + h(4) * 0.5;
+        const geo = airLeaf(len, w0, curl, seed + i);
+        e.set(0, i * 2.39996 + h(5) * 0.3, 0, 'YXZ'); q.setFromEuler(e);
+        const tiltQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-splay, 0, 0)); q.multiply(tiltQ);
+        geos.push(geo.applyMatrix4(m4.compose(new THREE.Vector3(0, 0.004 * t, 0), q, new THREE.Vector3(1, 1, 1))));
+      }
+      const r = mesh(mergeGeometries(geos), leafMat, ox, 0.03, oz, { parent: g });
+      r.rotation.set(tilt * Math.cos(tiltDir), seed, tilt * Math.sin(tiltDir));
+      return r;
+    };
+    rosette(-0.008, 0.004, 0.12, 0.6, 30, 0.062, 1);   // Tillandsia ionantha-style, the bigger one
+    rosette(0.02, -0.012, 0.3, 2.4, 20, 0.04, 7);    // a smaller pup leaning the other way
+  }
+  function airLeaf(L, w0, curl, seed) {
+    const segs = 16, ring = 6, pos = [], col = [], idx = [];
+    const base = new THREE.Color(0x76875f), mid = new THREE.Color(0x9fae8c), tip = new THREE.Color(0xc9cfb8), c = new THREE.Color();
+    const jitter = 0.03 * (hash(seed) - 0.5);
+    let py = 0, pz = 0;
+    for (let i = 0; i <= segs; i++) {
+      const u = i / segs, w = w0 * Math.pow(1 - u, 0.9) * (0.7 + 0.3 * Math.min(1, u * 6)) + 0.0002;
+      const ang = curl * Math.pow(u, 1.5), ny = Math.sin(ang), nz = Math.cos(ang);         // centreline curls outward; (0,ny,nz) faces the rosette's heart
+      c.copy(u < 0.35 ? base.clone().lerp(mid, u / 0.35) : mid.clone().lerp(tip, (u - 0.35) / 0.65)).offsetHSL(jitter, 0, jitter);
+      for (let j = 0; j <= ring; j++) {
+        const a = (j / ring - 0.5) * Math.PI * 0.9, depth = (1 - Math.cos(a)) * w * 0.6;   // channelled (U-shaped) cross-section
+        pos.push(Math.sin(a) * w, py + depth * ny, pz + depth * nz); col.push(c.r, c.g, c.b);
+      }
+      py += Math.cos(ang) * L / segs; pz -= Math.sin(ang) * L / segs;
+    }
+    for (let i = 0; i < segs; i++) for (let j = 0; j < ring; j++) { const a = i * (ring + 1) + j, b = a + ring + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
+    geo.computeVertexNormals(); return geo;
+  }
+
+
+  // ---- scanned props: houseplant in the corner, speaker, chair, water bottle ----------------------------------------------------
   loadProp('DiffuseTransmissionPlant', (o) => { o.scale.setScalar(1.45); o.position.set(-1.78, 0, -0.42); o.rotation.y = 0.8; scene.add(o); });
-  loadProp('GlassVaseFlowers', (o) => { o.scale.setScalar(0.9); o.position.set(0.52, WIN.y0, WZ + 0.06); o.rotation.y = -0.6; scene.add(o); });
   loadProp('BoomBox', (o) => { o.scale.setScalar(5.5); o.position.set(1.86, 1.434 + 0.06, WZ + 0.11); o.rotation.y = -0.25; scene.add(o); });
   loadProp('SheenChair', (o) => { o.scale.setScalar(0.95); o.position.set(-1.3, 0, 1.25); o.rotation.y = 1.05 + Math.PI; scene.add(o); });
   loadProp('WaterBottle', (o) => { o.scale.setScalar(0.9); o.position.set(-0.32, DY + 0.1, -0.52); scene.add(o); });

@@ -1,0 +1,23 @@
+/* ---------- Holographic foil card (holo.js) ----------
+   Layers, bottom to top: the card's own image and scrim, the foil (one long smooth band of the site palette that slides
+   with the pointer, soft-light blended, stronger toward the edges), the text, then a soft glare at the pointer.
+   Hues are the site palette (amber, sea-glass, ice, coral), not a full rainbow, so it stays restrained. */
+[data-holo] { --pointer-x: 50%; --pointer-y: 50%; --pointer-from-center: 0; --background-x: 50%; --background-y: 50%;
+  --rotate-x: 0deg; --rotate-y: 0deg; --holo-scale: 1; --holo-on: 0;
+  --foil-base: .22; --foil-edge: .38;   /* tune: foil strength at the centre, and how much it rises toward the edges */ }
+.holo-live:not(.reveal), .holo-live.reveal.in { transform: perspective(1100px) rotateX(var(--rotate-x)) rotateY(var(--rotate-y)) scale(var(--holo-scale)); transform-style: preserve-3d; will-change: transform; }
+.holo-live .yt-copy { position: relative; z-index: 2; }
+.holo-shine, .holo-glare { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.holo-shine { z-index: 1; mix-blend-mode: soft-light;
+  opacity: calc((var(--foil-base) + var(--pointer-from-center) * var(--foil-edge)) * var(--holo-on));
+  /* one long, smooth band (no repeating tiles, so no seams) plus faint diagonal foil grain */
+  background-image:
+    linear-gradient(118deg, transparent 8%, #f3a64a 22%, #6fd9bd 34%, #a8e4ff 46%, #f2849a 58%, #f3a64a 70%, #6fd9bd 82%, transparent 94%),
+    repeating-linear-gradient(28deg, rgba(255, 255, 255, 0) 0 5px, rgba(255, 255, 255, .06) 5px 6px);
+  background-size: 600% 600%, 100% 100%;
+  background-repeat: no-repeat, repeat;
+  background-position: var(--background-x) var(--background-y), 0 0;
+  filter: saturate(.85); }
+.holo-glare { z-index: 3; mix-blend-mode: overlay; opacity: calc(var(--holo-on) * .45);
+  background: radial-gradient(farthest-corner circle at var(--pointer-x) var(--pointer-y), rgba(255, 255, 255, .45) 0%, rgba(255, 255, 255, .06) 30%, rgba(0, 0, 0, .18) 100%); }
+@media (prefers-reduced-motion: reduce) { .holo-shine, .holo-glare { display: none; } }

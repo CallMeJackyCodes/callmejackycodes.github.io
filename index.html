@@ -12,11 +12,21 @@
   <link rel="stylesheet" href="assets/motion3d.css">
   <link rel="stylesheet" href="assets/motion.css">
   <link rel="stylesheet" href="assets/switch.css">
+  <link rel="stylesheet" href="assets/holo.css">
+  <link rel="stylesheet" href="assets/gradient.css">
+  <link rel="stylesheet" href="assets/retro.css">
+  <link rel="stylesheet" href="assets/flowtext.css">
+  <link rel="stylesheet" href="assets/cloud.css">
   <script src="assets/site.js" defer></script>
   <script src="assets/exploded.js" defer></script>
   <script src="assets/flythrough.js" defer></script>
   <script src="assets/motion.js" defer></script>
   <script src="assets/switch.js" defer></script>
+  <script src="assets/holo.js" defer></script>
+  <script src="assets/gradient.js" defer></script>
+  <script src="assets/retro.js" defer></script>
+  <script src="assets/flowtext.js" defer></script>
+  <script src="assets/cloud.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#about">Skip to content</a>
@@ -128,7 +138,11 @@
           <li>Immunology</li>
           <li>Bioinformatics</li>
         </ul>
-        <p class="research-note reveal">I'm especially interested in using bioinformatics and computational methods to answer biological questions. So far: 200+ hours of wet and dry lab coursework across general chemistry, organic chemistry and biology, plus experimental design, data analysis and technical reporting. I'm teaching myself Python on the side.</p>
+        <!-- the note flows around a slowly drifting painted circle (flowtext.js, Pretext); CSS shape-outside without it -->
+        <div class="flow" data-flow>
+          <figure class="flow-shape" aria-hidden="true"><img src="media/art/hallowed-spawning-grounds-2022.jpg" alt="" loading="lazy" decoding="async"></figure>
+          <p class="research-note reveal" data-flow-text>I'm especially interested in using bioinformatics and computational methods to answer biological questions. So far: 200+ hours of wet and dry lab coursework across general chemistry, organic chemistry and biology, plus experimental design, data analysis and technical reporting. I'm teaching myself Python on the side.</p>
+        </div>
       </div>
     </section>
 
@@ -226,9 +240,13 @@
 
     <!-- ART: pinned horizontal gallery (swipe on phones) -->
     <section class="art" id="art">
-      <div class="wrap art-head">
-        <h2 class="h-xl reveal">Paintings</h2>
-        <p class="reveal">Digital paintings from 2020 to now. Select one to see it full screen.</p>
+      <div class="wrap art-head art-head-cloud">
+        <div>
+          <h2 class="h-xl reveal">Paintings</h2>
+          <p class="reveal">Digital paintings from 2020 to now. Select one to see it full screen.</p>
+        </div>
+        <!-- point-cloud reveal of one painting (cloud.js); the painting itself is the fallback -->
+        <figure class="cloud" data-cloud aria-hidden="true"><img src="media/art/wish-upon-a-star-2024.jpg" width="1600" height="800" alt="" loading="lazy" decoding="async"></figure>
       </div>
       <div class="hscroll" data-hscroll>
         <div class="hscroll-pin">
@@ -271,7 +289,7 @@
     <!-- GAME -->
     <section class="game wrap" id="game">
       <h2 class="h-xl reveal">Game</h2>
-      <a class="yt game-card reveal" href="below-the-iceberg/play/" aria-label="Play Below the Iceberg, a daily trivia game">
+      <a class="yt game-card reveal" data-holo href="below-the-iceberg/play/" aria-label="Play Below the Iceberg, a daily trivia game">
         <img loading="lazy" src="below-the-iceberg/img/cover.jpg" alt="">
         <span class="yt-copy"><span class="h-lg">Dive for rare answers</span>
           <span>A daily trivia game: seven prompts, 25 seconds each. The rarer your answer, the deeper it sinks.</span>

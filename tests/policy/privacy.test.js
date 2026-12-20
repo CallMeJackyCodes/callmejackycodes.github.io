@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, extname } from 'node:path';
 import { ROOT } from '../helpers/page.js';
 
-const SKIP_DIRS = new Set(['node_modules', '.git', 'test-results', 'playwright-report', 'tests', 'tools', 'incidents']);   // incidents/ is git-ignored, never published
+const SKIP_DIRS = new Set(['node_modules', '.git', 'test-results', 'playwright-report', 'tests', 'tools', 'incidents', '.reference']);   // incidents/ is git-ignored, never published
 function walk(dir, out = []) {
   for (const n of readdirSync(dir)) {
     if (SKIP_DIRS.has(n)) continue;

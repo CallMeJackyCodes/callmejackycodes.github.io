@@ -1,10 +1,10 @@
-// Desk clutter: the phone (raise-to-wake lock screen), Apple Vision Pro charging, a trading card binder buried
+// Desk clutter: the phone (raise-to-wake lock screen), a mixed-reality headset charging, a trading card binder buried
 // under the notebook with cards spilling out, crumpled paper, sticky notes, loose sheets, pens.
 // Flat things are physics bodies (physics.js): click them and they jump, flip and land.
 // Product names are only descriptive; no logos or trademarks are drawn.
 import * as THREE from '../vendor/three.module.js';
-import { RoundedBoxGeometry } from '../vendor/addons.js';
-import { tex } from './room.js';
+import { RoundedBoxGeometry, mergeVertices } from '../vendor/addons.js';
+import { tex, SCREEN } from './room.js';
 import { createBody, impulse, step, restAt } from './physics.js';
 
 const DY = 0.75;
@@ -14,13 +14,20 @@ export const WORLD = {
   base: DY,
   surfaces: [{ x0: 0.72, x1: 1.0, z0: -0.165, z1: 0.165, top: DY + 0.031 }],          // the card binder (under the notebook)
   solids: [
-    { x0: 0.6, x1: 1.08, z0: -0.56, z1: -0.28 },        // PC tower
-    { x0: -1.04, x1: -0.82, z0: -0.38, z1: -0.02 },     // headset
+    { x0: 0.607, x1: 1.033, z0: -0.678, z1: -0.162 },  // PC tower (front to the viewer, glass on its left)
+    { x0: -1.06, x1: -0.735, z0: -0.35, z1: -0.005 },   // headset (inside towards you, band looped in front)
     { x0: -0.82, x1: -0.42, z0: 0.03, z1: 0.17 },       // keyboard
     { x0: -0.16, x1: 0.16, z0: -0.66, z1: -0.46 },      // monitor stand
   ],
 };
+// the headset: where it rests (desk-top centre of its footprint), how it is turned, and its battery pack
+export const HEADSET = { pos: [-0.915, DY, -0.2], ry: 0.5, tilt: 0.42, battery: [-0.79, DY, -0.4] };
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+
+// sticky notes stuck to the monitor bezel's side edges near the lower corners, hanging off so they never cover the picture
+export function stickyOnBezel(i, screen = SCREEN) {
+  return { x: screen.x + (i ? -1 : 1) * (screen.w / 2 + 0.03), y: screen.y - screen.h / 2 + 0.04 + i * 0.05, z: screen.z + 0.004 };
+}
 
 // lock screen clock text, like a phone does it: "9:41" and "Saturday, December 20"
 export function lockScreenText(d, locale = 'en-US') {
@@ -100,38 +107,175 @@ export function buildClutter(scene) {
     screenMat.emissiveIntensity = wake * 0.9;
   });
 
-  // ---- Apple Vision Pro, resting on the desk, charging -------------------------------------------------------------------
+  // ---- mixed-reality headset, resting on the desk charging, tipped back so its inside faces you --------------------------
+  // An original procedural design (no scan, no logos): curved glass front in a metal frame, a knit face gasket with a
+  // cushion roll and nose cut-out, two lens assemblies, rigid audio arms, a ribbed knit band with a dial, a battery on a
+  // woven cable. Local frame: the glass faces -z (the wall), the gasket +z (the chair). The body wraps round the face: z += BEND * x².
   {
-    const avp = new THREE.Group(); avp.position.set(-0.93, DY, -0.2); avp.rotation.y = 0.55; scene.add(avp);
-    const W = 0.19, H = 0.1, Dz = 0.045;
-    // laminated glass front: a curved shell (section of an ellipsoid)
-    const shell = new THREE.SphereGeometry(1, 64, 32, Math.PI * 0.18, Math.PI * 0.64, Math.PI * 0.27, Math.PI * 0.46);
-    shell.rotateY(-Math.PI / 2 - Math.PI * 0.5); shell.scale(W / 1.7, H / 1.32, Dz * 1.6);
-    const glassFront = mk(shell, blackGlass, avp); glassFront.position.set(0, H / 2 + 0.012, 0);
-    glassFront.rotation.y = Math.PI;
-    // aluminium frame: a rounded band following the rim
-    const rim = new THREE.Shape(); const rw = W / 2, rh = H / 2;
-    rim.moveTo(-rw + 0.03, -rh); rim.bezierCurveTo(-rw * 0.2, -rh * 0.82, rw * 0.2, -rh * 0.82, rw - 0.03, -rh);
-    rim.bezierCurveTo(rw + 0.012, -rh * 0.6, rw + 0.012, rh * 0.7, rw - 0.025, rh); rim.bezierCurveTo(rw * 0.3, rh * 1.12, -rw * 0.3, rh * 1.12, -rw + 0.025, rh);
-    rim.bezierCurveTo(-rw - 0.012, rh * 0.7, -rw - 0.012, -rh * 0.6, -rw + 0.03, -rh);
-    const frameGeo = new THREE.ExtrudeGeometry(rim, { depth: 0.022, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 4, curveSegments: 40 });
-    const frame = mk(frameGeo, aluminium, avp); frame.position.set(0, H / 2 + 0.012, -0.03);
-    // light seal (knit gasket) and cushion behind the frame
-    const sealGeo = new THREE.ExtrudeGeometry(rim, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.006, bevelSegments: 4, curveSegments: 40 });
-    const seal = mk(sealGeo, sealKnit, avp); seal.position.set(0, H / 2 + 0.012, -0.065); seal.scale.set(0.96, 0.94, 1);
-    // Solo Knit Band: a ribbed loop lying behind, with the fit dial on the right
-    const loop = new THREE.CatmullRomCurve3([[-0.1, 0.035, -0.06], [-0.11, 0.03, -0.14], [-0.06, 0.022, -0.22], [0, 0.02, -0.24], [0.06, 0.022, -0.22], [0.11, 0.03, -0.14], [0.1, 0.035, -0.06]].map((p) => new THREE.Vector3(...p)));
-    const band = mk(new THREE.TubeGeometry(loop, 80, 0.018, 16), knit, avp); band.scale.set(1, 0.55, 1);
-    const dial = mk(new THREE.CylinderGeometry(0.009, 0.009, 0.01, 32), aluminium, avp); dial.rotation.z = Math.PI / 2; dial.position.set(0.112, 0.03, -0.13);
-    for (const s of [-1, 1]) {                                                         // audio straps
-      const strap = mk(rb(0.012, 0.016, 0.04, 0.005), new THREE.MeshPhysicalMaterial({ color: 0xe6e6e8, roughness: 0.45 }), avp);
-      strap.position.set(s * 0.1, 0.045, -0.05); strap.rotation.y = s * 0.2;
+    const avp = new THREE.Group(); avp.name = 'headset'; avp.position.set(...HEADSET.pos); avp.rotation.y = HEADSET.ry; scene.add(avp);
+    const A = 0.096, B = 0.05, YC = 0.054, BEND = 2.4;                          // half width, half height, centre height
+    // the front outline: a superellipse, a touch wider at the top, with a soft dip over the nose
+    const outline = (s, nose = 0.012, n = 3.4, N = 120) => {
+      const pts = [];
+      for (let i = 0; i < N; i++) {
+        const t = (i / N) * Math.PI * 2, c = Math.cos(t), sn = Math.sin(t);
+        let x = A * s * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), y = B * s * Math.sign(sn) * Math.pow(Math.abs(sn), 2 / n);
+        x *= 1 + 0.05 * (y / B);
+        if (y < 0) y += nose * Math.exp(-((x / (0.024 + nose * 0.6)) ** 2));
+        pts.push(new THREE.Vector2(x, y));
+      }
+      return pts;
+    };
+    // bend a geometry round the face (and turn its normals exactly with it)
+    const bend = (g) => {
+      const p = g.attributes.position, nr = g.attributes.normal;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i);
+        p.setZ(i, p.getZ(i) + BEND * x * x);
+        if (nr) { const nx = nr.getX(i) - 2 * BEND * x * nr.getZ(i), ny = nr.getY(i), nz = nr.getZ(i), l = Math.hypot(nx, ny, nz) || 1; nr.setXYZ(i, nx / l, ny / l, nz / l); }
+      }
+      return g;
+    };
+    const smooth = (g) => { g.deleteAttribute('normal'); g.deleteAttribute('uv'); const m = mergeVertices(g, 1e-5); m.computeVertexNormals(); return m; };
+    const zb = (x) => BEND * x * x;                                             // bend offset for things placed by hand
+    const put = (m, x, y, z) => { m.position.set(x, YC + y, z + zb(x)); return m; };
+    const body = new THREE.Group(); avp.add(body);
+    const part = (geo, mat) => { const m = mk(geo, mat, body); m.position.y = YC; return m; };
+
+    const glassFrontMat = new THREE.MeshPhysicalMaterial({ color: 0x07080a, roughness: 0.03, clearcoat: 1, clearcoatRoughness: 0.02, metalness: 0.2, iridescence: 0.35, iridescenceIOR: 1.5, iridescenceThicknessRange: [300, 600] });
+    const innerFabric = new THREE.MeshPhysicalMaterial({ color: 0x3b3e43, roughness: 1, normalMap: tex('weave_normal', { rx: 18, ry: 18 }), normalScale: new THREE.Vector2(0.5, 0.5), sheen: 0.8, sheenRoughness: 0.7, sheenColor: new THREE.Color(0x6a6f78) });
+    const cushionKnit = new THREE.MeshPhysicalMaterial({ color: 0x9a9ea5, roughness: 1, normalMap: tex('weave_normal', { rx: 80, ry: 2 }), normalScale: new THREE.Vector2(1.2, 1.2), sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color(0xe4e8ee) });
+    const strapMat = new THREE.MeshPhysicalMaterial({ color: 0xa7aaae, roughness: 0.55, clearcoat: 0.2, clearcoatRoughness: 0.6 });
+    const housing = new THREE.MeshPhysicalMaterial({ color: 0x15161a, roughness: 0.45, metalness: 0.1 });
+    const lensMat = new THREE.MeshPhysicalMaterial({ color: 0x050608, roughness: 0.02, metalness: 0, clearcoat: 1, clearcoatRoughness: 0, iridescence: 1, iridescenceIOR: 1.8, iridescenceThicknessRange: [380, 640], specularIntensity: 1 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x0b0b0d, roughness: 0.6 });
+
+    // aluminium alloy frame: the band round the rim (front at z -0.061, back at -0.034)
+    const frameShape = new THREE.Shape(outline(1)); frameShape.holes.push(new THREE.Path(outline(0.88, 0.02).reverse()));
+    const frameGeo = new THREE.ExtrudeGeometry(frameShape, { depth: 0.021, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.0035, bevelSegments: 5, curveSegments: 1, steps: 1 });
+    frameGeo.translate(0, 0, -0.058);
+    part(bend(frameGeo), aluminium);
+    // a cap over an outline, meshed in rings (so it bends smoothly): zf(f) gives the depth at ring fraction f (1 = rim)
+    const cap = (ring, zf, R = 14, flip = false) => {
+      const pos = [], idx = [], N = ring.length;
+      for (let r = 0; r <= R; r++) { const f = 1 - r / R; ring.forEach((v) => pos.push(v.x * f, v.y * f + (1 - f) * 0.002, zf(f))); }
+      for (let r = 0; r < R; r++) for (let i = 0; i < N; i++) { const a = r * N + i, b = r * N + (i + 1) % N, c = a + N, d = b + N; if (flip) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      return g;
+    };
+    // laminated glass front, 3D-formed: a domed cap sitting in the frame
+    part(bend(cap(outline(1.0), (f) => -0.0615 - 0.016 * (1 - f * f))), glassFrontMat);
+    // the inside: a dark fabric shroud behind the seal, with the two lens assemblies and the nose bridge
+    part(bend(cap(outline(0.9, 0.022), () => -0.0335, 14, true)), innerFabric);
+    for (const s of [-1, 1]) {
+      const lx = s * 0.0335, ly = 0.006;
+      const tilt = Math.atan(2 * BEND * lx);                                     // lenses follow the wrap a little
+      const lens = new THREE.Group(); put(lens, lx, ly, -0.0335); lens.rotation.y = tilt * 0.6; body.add(lens);
+      const hous = mk(new THREE.CylinderGeometry(0.025, 0.026, 0.011, 64, 1), housing, lens); hous.rotation.x = Math.PI / 2; hous.position.z = 0.0055;
+      const bezel = mk(new THREE.TorusGeometry(0.0236, 0.0018, 12, 72), new THREE.MeshPhysicalMaterial({ color: 0x1d1e22, roughness: 0.3, metalness: 0.6 }), lens); bezel.position.z = 0.011;
+      const ring2 = mk(new THREE.TorusGeometry(0.0207, 0.0007, 8, 72), new THREE.MeshPhysicalMaterial({ color: 0x8a8d93, roughness: 0.2, metalness: 1 }), lens); ring2.position.z = 0.0105;
+      // the lens itself: a shallow dome of dark coated glass
+      const dome = mk(new THREE.SphereGeometry(0.05, 48, 8, 0, Math.PI * 2, 0, Math.asin(0.0204 / 0.05)), lensMat, lens);
+      dome.rotation.x = Math.PI / 2; dome.position.z = 0.0105 - 0.05 * Math.cos(Math.asin(0.0204 / 0.05)) + 0.0;
+      dome.castShadow = false;
+      const inner = mk(new THREE.CircleGeometry(0.0204, 48), new THREE.MeshStandardMaterial({ color: 0x0d0f14, roughness: 0.35, metalness: 0.4 }), lens); inner.position.z = 0.0085;
+      // a ring of eye-tracking illuminators round each lens
+      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + 0.3; const d = mk(new THREE.CircleGeometry(0.0007, 10), dark, lens); d.position.set(Math.cos(a) * 0.0222, Math.sin(a) * 0.0222, 0.0128); d.castShadow = false; }
     }
-    // battery pack next to it, braided cable to the headset, USB-C cable off the back of the desk (charging)
-    const batt = mk(rb(0.0925, 0.024, 0.056, 0.008), aluminium, scene); batt.position.set(-0.78, DY + 0.012, -0.36); batt.rotation.y = 0.2;
-    const curve = (pts, r, mat) => mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), 64, r, 10), mat);
-    curve([[-0.735, DY + 0.012, -0.34], [-0.72, DY + 0.006, -0.3], [-0.78, DY + 0.005, -0.24], [-0.86, DY + 0.01, -0.22], [-0.95, DY + 0.05, -0.23]], 0.0028, braided);
-    curve([[-0.82, DY + 0.012, -0.38], [-0.86, DY + 0.004, -0.5], [-0.84, DY + 0.004, -0.68], [-0.8, DY - 0.02, -0.78], [-0.78, 0.3, -0.79], [-0.7, 0.3, -0.79]], 0.0022, braided);
+    // nose bridge: a soft fabric saddle between the lenses
+    const bridge = mk(new THREE.CapsuleGeometry(0.006, 0.012, 6, 16), innerFabric, body); bridge.rotation.z = Math.PI / 2; bridge.scale.set(1, 1, 0.6); put(bridge, 0, -0.012, -0.03);
+
+    // face gasket: knit, clipped to the back of the frame, its face side contoured (forehead, cheeks, nose cut-out)
+    const sealShape = new THREE.Shape(outline(0.985));
+    sealShape.holes.push(new THREE.Path(outline(0.84, 0.032).reverse()));
+    let sealGeo = new THREE.ExtrudeGeometry(sealShape, { depth: 0.026, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 4, curveSegments: 1 });
+    sealGeo = smooth(sealGeo);
+    const Z0 = -0.034, contour = (x, y, f) => f * (0.007 * (1 - (x / A) ** 2) + 0.004 * Math.max(0, y / B) - 0.016 * Math.exp(-((x / 0.028) ** 2)) * Math.max(0, -y / B));
+    {
+      const p = sealGeo.attributes.position;
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const f = Math.max(0, Math.min(1, z / 0.029)); p.setZ(i, Z0 + z + contour(x, y, f)); p.setX(i, x * (1 - 0.03 * f)); p.setY(i, y * (1 - 0.03 * f)); }
+      sealGeo.computeVertexNormals();
+    }
+    part(bend(sealGeo), sealKnit);
+    // cushion: the soft face-contact roll along the gasket's back edge, following the nose cut-out
+    {
+      const ring = outline(0.905, 0.03, 3.4, 96).map((v) => { const x = v.x * 0.97, y = v.y * 0.97; return new THREE.Vector3(x, YC + y, Z0 + 0.029 + 0.002 + contour(x, y, 1) + zb(x)); });
+      const cushionCurve = new THREE.CatmullRomCurve3(ring, true, 'centripetal');
+      const cg = new THREE.TubeGeometry(cushionCurve, 240, 0.0068, 18, true);
+      const cushion = mk(cg, cushionKnit, body); cushion.scale.set(1, 1, 1);
+    }
+
+    // audio straps: rigid, light grey, from the temples back towards you, a speaker pod near the ears
+    const strapEnd = [];
+    for (const s of [-1, 1]) {
+      const x0 = s * (A + 0.003), z0 = -0.04 + zb(x0);
+      const strap = new THREE.Group(); strap.position.set(x0, YC + 0.012, z0); strap.rotation.y = -s * 0.12; body.add(strap);
+      const arm = mk(rb(0.006, 0.011, 0.06, 0.003), strapMat, strap); arm.position.z = 0.03;
+      const pod = mk(rb(0.0085, 0.016, 0.024, 0.004), strapMat, strap); pod.position.set(s * 0.001, -0.003, 0.022);
+      for (let k = 0; k < 6; k++) { const slot = mk(new THREE.BoxGeometry(0.0006, 0.0006, 0.012), dark, strap); slot.position.set(s * 0.0025, -0.0112, 0.022); slot.position.x += -s * 0.003 + s * k * 0.0011; slot.castShadow = false; }
+      const hinge = mk(new THREE.CylinderGeometry(0.0045, 0.0045, 0.009, 24), aluminium, strap); hinge.position.set(0, 0, 0.002); hinge.rotation.z = Math.PI / 2;
+      strap.updateMatrix(); strapEnd.push(new THREE.Vector3(0, 0, 0.06).applyMatrix4(strap.matrix));
+    }
+    // battery connector: twist-locks into the left side of the frame (the wearer's left is -x)
+    const cx = -(A + 0.004), cz = -0.05 + zb(cx);
+    const conn = mk(new THREE.CylinderGeometry(0.0042, 0.0046, 0.012, 24), aluminium, body); conn.position.set(cx - 0.004, YC - 0.006, cz); conn.rotation.z = Math.PI / 2 - 0.5;
+    // it lies tipped back onto the curve of its glass, inside turned up towards you; settle it onto the desk
+    body.rotation.x = -HEADSET.tilt; body.updateMatrixWorld(true);
+    { const bb = new THREE.Box3(); body.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } }); body.position.y = 0.0004 - bb.min.y; }
+    body.updateMatrix(); strapEnd.forEach((v) => v.applyMatrix4(body.matrix));
+    // knit band: ribbed, a wide ribbon that clips into the straps and flops onto the desk in a loop
+    {
+      const [L, R] = strapEnd, HW = 0.016, TH = 0.0024;
+      const pts = [[R.x, R.y, R.z], [R.x + 0.006, 0.04, R.z + 0.022], [0.1, 0.03, 0.1], [0.07, 0.027, 0.128], [0, 0.026, 0.142], [-0.07, 0.027, 0.128], [-0.1, 0.03, 0.1], [L.x - 0.006, 0.04, L.z + 0.022], [L.x, L.y, L.z]];
+      const path = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
+      const NS = 160, NU = 40, pos = [], uv = [], idx = [], up = new THREE.Vector3(0, 1, 0), C = new THREE.Vector3(0, 0, 0.06);
+      for (let i = 0; i <= NS; i++) {
+        const t = i / NS, P = path.getPointAt(t), T = path.getTangentAt(t);
+        const out = new THREE.Vector3(P.x - C.x, 0, P.z - C.z).normalize();
+        const flop = Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.08) / 0.84)));        // the back of the band leans outwards as it lies
+        const Wd = up.clone().multiplyScalar(1 - 0.75 * flop).addScaledVector(out, 1.2 * flop).normalize();
+        Wd.addScaledVector(T, -Wd.dot(T)).normalize();
+        const Nn = new THREE.Vector3().crossVectors(T, Wd).normalize();
+        // rest the lower edge on the desk where the band lies down
+        const rest = HW * Math.abs(Wd.y) + TH * Math.abs(Nn.y) + 0.0004, lie = Math.min(1, Math.max(0, (t - 0.1) / 0.12, 0) * Math.min(1, (0.9 - t) / 0.12));
+        P.y += (rest - P.y) * Math.max(0, lie);
+        const low = P.y - HW * Math.abs(Wd.y) - TH; if (low < 0.0004) P.y += 0.0004 - low;
+        for (let j = 0; j <= NU; j++) {
+          const side = j < NU / 2 + 1 ? 1 : -1, u = side > 0 ? -1 + 2 * j / (NU / 2) : 1 - 2 * (j - NU / 2 - 1) / (NU / 2 - 1);
+          const uu = Math.max(-1, Math.min(1, u));
+          const rib = 0.7 + 0.3 * Math.abs(Math.cos(uu * Math.PI * 13));               // ribs run along the band
+          const edge = Math.sqrt(Math.max(0, 1 - uu ** 8));
+          const v = P.clone().addScaledVector(Wd, uu * HW).addScaledVector(Nn, side * TH * rib * edge);
+          pos.push(v.x, v.y, v.z); uv.push(t * 14, (uu + 1) / 2);
+        }
+      }
+      const W = NU + 1;
+      for (let i = 0; i < NS; i++) for (let j = 0; j < NU; j++) { const a = i * W + j, b = a + 1, c = a + W, d = c + 1; idx.push(a, c, b, b, c, d); }
+      for (let i = 0; i < NS; i++) { const a = i * W + NU, b = i * W, c = a + W, d = b + W; idx.push(a, c, b, b, c, d); }
+      const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); bg.setIndex(idx); bg.computeVertexNormals();
+      const bandKnit = knit.clone(); bandKnit.color = new THREE.Color(0x5d6b7a); bandKnit.sheen = 0.6; bandKnit.sheenColor = new THREE.Color(0x8d9cae); bandKnit.side = THREE.DoubleSide; bandKnit.normalMap = tex('weave_normal', { rx: 1, ry: 8 }); bandKnit.normalScale = new THREE.Vector2(0.9, 0.9);
+      mk(bg, bandKnit, avp);
+      // fit dial on the right: knurled metal crown on the band, just behind the right strap
+      const dp = path.getPointAt(0.11), dT = path.getTangentAt(0.11);
+      const dial = new THREE.Group(); dial.position.copy(dp); dial.lookAt(dp.clone().add(new THREE.Vector3(dT.z, 0, -dT.x))); avp.add(dial);
+      const crown = mk(new THREE.CylinderGeometry(0.0105, 0.0105, 0.007, 40), new THREE.MeshPhysicalMaterial({ color: 0xd4d6d9, metalness: 1, roughness: 0.35, flatShading: true }), dial); crown.rotation.x = Math.PI / 2; crown.position.z = 0.006;
+      const cap = mk(new THREE.CylinderGeometry(0.0085, 0.0085, 0.0012, 40), aluminium, dial); cap.rotation.x = Math.PI / 2; cap.position.z = 0.0101;
+      // clips where the band meets the straps
+      for (const e of strapEnd) { const clip = mk(rb(0.008, 0.017, 0.008, 0.0028), strapMat, avp); clip.position.copy(e); clip.rotation.y = Math.sign(e.x) * -0.12; }
+    }
+    // battery cable: woven, twist-locks into the left side of the frame, runs down and round the back to the battery
+    avp.updateMatrixWorld(true);
+    const W2L = (x, y, z) => avp.localToWorld(new THREE.Vector3(x, y, z)).toArray();
+    const B2W = (x, y, z) => body.localToWorld(new THREE.Vector3(x, y, z)).toArray();
+    const bp = new THREE.Vector3(...HEADSET.battery);
+    const batt = mk(rb(0.0925, 0.024, 0.056, 0.008), aluminium, scene); batt.position.set(bp.x, DY + 0.012, bp.z); batt.rotation.y = 0.2;
+    const curve = (pts, r, mat) => mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), 96, r, 10), mat);
+    const bEnd = new THREE.Vector3(-0.05, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.2).add(bp);
+    const drop = W2L(...new THREE.Vector3(cx - 0.03, 0, cz).applyMatrix4(body.matrix).setY(0.0028).toArray());
+    curve([B2W(cx - 0.009, YC - 0.011, cz), B2W(cx - 0.02, YC - 0.03, cz), drop, W2L(-0.09, 0.0028, -0.1), W2L(-0.02, 0.0028, -0.12),
+      [bEnd.x - 0.03, DY + 0.0028, bEnd.z + 0.01], [bEnd.x - 0.008, DY + 0.009, bEnd.z], [bEnd.x + 0.002, DY + 0.012, bEnd.z]], 0.0028, braided);
+    const uEnd = new THREE.Vector3(0.05, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.2).add(bp);
+    curve([[uEnd.x - 0.002, DY + 0.012, uEnd.z], [uEnd.x + 0.02, DY + 0.004, uEnd.z - 0.04], [uEnd.x + 0.01, DY + 0.0024, uEnd.z - 0.2], [uEnd.x, DY - 0.01, -0.775], [uEnd.x + 0.02, 0.3, -0.79], [uEnd.x + 0.1, 0.3, -0.79]], 0.0022, braided);
   }
 
   // ---- trading card binder under the notebook, cards spilling out --------------------------------------------------------
@@ -158,7 +302,7 @@ export function buildClutter(scene) {
   // ---- papers, sticky notes, crumpled paper, pens ------------------------------------------------------------------------------
   const sheetGeo = new THREE.PlaneGeometry(0.216, 0.279, 8, 8);
   const linedTex = (() => { const t = new THREE.CanvasTexture(linedPaper()); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-  [[0.25, 0.16, 0.4], [-0.12, -0.36, -0.9], [0.97, -0.62, 0.3], [-0.6, 0.0, 1.9]].forEach(([x, z, ry], i) => {
+  [[0.25, 0.16, 0.4], [-0.12, -0.36, -0.9], [0.3, -0.62, 0.3], [-0.6, 0.0, 1.9]].forEach(([x, z, ry], i) => {
     const g = sheetGeo.clone(), p = g.attributes.position;
     for (let k = 0; k < p.count; k++) p.setZ(k, Math.sin(p.getX(k) * 18 + i) * 0.0015 + Math.pow(Math.max(0, p.getY(k) - 0.09), 2) * 0.25 * (i % 2));   // a corner curls up
     g.computeVertexNormals();
@@ -173,7 +317,7 @@ export function buildClutter(scene) {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const n = mk(new THREE.PlaneGeometry(0.076, 0.076), new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.85, side: THREE.DoubleSide }));
     n.castShadow = false;
-    if (i < 2) { n.position.set(i ? -0.47 : 0.47, 1.24 + i * 0.05, -0.496); n.rotation.z = (i ? -1 : 1) * 0.08; }   // stuck on the bezel edge, hanging off the side
+    if (i < 2) { const p = stickyOnBezel(i); n.position.set(p.x, p.y, p.z); n.rotation.z = (i ? -1 : 1) * 0.08; }   // stuck on the bezel edge, hanging off the side
     else { n.rotation.set(-Math.PI / 2, 0, 0.3); n.position.set(-0.28, DY + 0.0035, 0.2); phys(n, { rest: n.position.y }); }
   });
   for (let i = 0; i < 2; i++) {                                                          // crumpled paper balls

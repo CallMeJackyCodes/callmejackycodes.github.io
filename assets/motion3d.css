@@ -116,6 +116,9 @@
 .pf-live .pf-title { font-size: clamp(18px, 1.6vw, 22px); letter-spacing: -.02em; color: var(--muted); font-weight: 600; }
 .pf-live .pf-lens, .pf-live .pf-scene { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
 .pf-live .pf-scene { display: block; width: auto; margin: 0; }
+/* the full-bleed lens/scene planes sit in front of the panel at rest in 3D hit-testing: let clicks through to the focused panel only */
+.pf-live .pf-lens, .pf-live .pf-scene, .pf-live .pf-panel { pointer-events: none; }
+.pf-live .pf-panel.pf-focus { pointer-events: auto; }
 .pf-live .pf-panel { position: absolute; left: 50%; top: 54%; width: min(1080px, 88vw); transform-origin: 50% 100%; will-change: transform, opacity; backface-visibility: hidden; }
 .pf-live .pf-index { display: flex; position: absolute; z-index: 2; right: max(20px, calc((100vw - 1240px) / 2)); top: 50%; transform: translateY(-50%); gap: 14px; align-items: stretch; }
 .pf-rail { position: relative; width: 1px; background: rgba(238, 246, 255, .14); }

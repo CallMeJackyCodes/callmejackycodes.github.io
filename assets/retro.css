@@ -1,0 +1,7 @@
+/* ---------- Canvas UI Retro Dither wrapper (retro.js) ---------- */
+.cui-dither { position: relative; margin-top: 28px; border-radius: 24px; }
+.cui-dither > .yt, .cui-dither .cui-src > .yt { margin-top: 0; }
+.cui-src { display: none; }
+.cui-native .cui-src { display: block; width: 100%; border-radius: 24px; }
+.cui-native .cui-src > .yt { width: 100%; }
+.cui-out { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; border-radius: 24px; }

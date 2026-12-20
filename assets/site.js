@@ -313,7 +313,7 @@
 
   // ---- paragraphs: words slide up and light in as the paragraph scrolls into view ----
   // Splits each text node into word <span>s with DOM calls (no innerHTML); inline tags like <em> are kept.
-  const PARAS = '.about-copy p, .kit p, .roadmap-lede, .rm-body p, .anim-lede, .research-note, .art-head p, .contact > p';
+  const PARAS = '.about-copy p, .kit p, .roadmap-lede, .rm-body p, .anim-lede, .research-note:not([data-flow-text]), .art-head p, .contact > p';
   const wordParas = $$(PARAS).map((p) => {
     p.classList.remove('reveal');
     const words = [];
