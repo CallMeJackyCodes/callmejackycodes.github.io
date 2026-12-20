@@ -247,7 +247,7 @@ export function speckle(base, dots, seed = 3) {
 }
 
 // ---------------------------------------------------------------------------
-// View out of the dorm window: rainy courtyard at night, trees, lamp posts,
+// View out of the studio window: rainy courtyard at night, trees, lamp posts,
 // and the residence hall across the way. (Refracted by the rain shader.)
 // ---------------------------------------------------------------------------
 export function courtyard() {
