@@ -60,9 +60,9 @@ a strict CSP on every page, and the game's analytics/ads/payment switches left e
 - `.githooks/pre-push` runs `npm test` and the quick E2E suite before every `git push` and stops the push on failure.
 - `.github/workflows/ci.yml` runs unit + policy, then the full E2E suite (with the 3D studio on Chromium's software GPU),
   on every push and pull request. Performance budgets: FCP < 2 s, LCP < 3.5 s, CLS < 0.1, first load < 6 MB.
-- Deploy: GitHub Pages keeps publishing `main` as before. To make deploys wait for green CI instead, set Pages' source to
-  "GitHub Actions" and add the repository variable `PAGES_DEPLOY=actions`; the workflow's deploy job then publishes
-  only the site files after all tests pass. The site's address never changes.
+- Deploy: to make the live site update only after CI is green, set Settings > Pages > Source to "GitHub Actions"
+  (one click). The workflow's deploy job notices and publishes only the site files once every test passes.
+  With "Deploy from a branch" it steps aside and Pages publishes `main` directly. The address never changes.
 
 ## Run locally
     node server.js        # then open http://localhost:5173

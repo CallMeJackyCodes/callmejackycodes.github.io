@@ -34,7 +34,7 @@ RectAreaLightUniformsLib.init();
 const QUALITY = {
   ultra: { dpr: 2, msaa: 4, ao: true, dof: true, bloom: true, shadows: 4096 },
   high: { dpr: 1.5, msaa: 4, ao: true, dof: false, bloom: true, shadows: 2048 },
-  balanced: { dpr: 1, msaa: 0, ao: false, dof: false, bloom: true, shadows: 1024 },
+  balanced: { dpr: 1, msaa: 2, ao: false, dof: false, bloom: true, shadows: 1024 },
 };
 const autoQ = params.get('q') || (matchMedia('(pointer: coarse)').matches || navigator.hardwareConcurrency <= 4 ? 'balanced' : 'high');
 let quality = QUALITY[autoQ] ? autoQ : 'high';

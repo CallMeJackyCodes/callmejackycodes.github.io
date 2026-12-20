@@ -1,6 +1,8 @@
 # CI/CD for the site. Every push and pull request: unit tests, privacy + security policy, E2E with
 # performance budgets (desktop + phone), and the full 3D studio render test. Deploys to GitHub Pages
-# from main only after everything passes, if Pages is set to "GitHub Actions" (see README).
+# from main only after everything passes. The deploy job checks the repository's Pages setting itself:
+# with Settings > Pages > Source = "GitHub Actions" it publishes; with "Deploy from a branch" it steps aside
+# (Pages then publishes main directly, as before).
 name: CI
 
 on:
@@ -49,18 +51,29 @@ jobs:
 
   deploy:
     name: Deploy to GitHub Pages
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.PAGES_DEPLOY == 'actions'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     needs: [unit, e2e]
     runs-on: ubuntu-latest
-    permissions: { pages: write, id-token: write }
-    environment: { name: github-pages, url: '${{ steps.deployment.outputs.page_url }}' }
+    permissions: { pages: write, id-token: write, contents: read }
+    environment: github-pages
     steps:
+      - name: Is Pages set to deploy from GitHub Actions?
+        id: mode
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          t=$(gh api "repos/${{ github.repository }}/pages" --jq .build_type 2>/dev/null || echo unknown)
+          echo "Pages build type: $t"
+          echo "workflow=$([ "$t" = workflow ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
+        if: steps.mode.outputs.workflow == 'true'
       - name: Build the site artifact (published files only)
+        if: steps.mode.outputs.workflow == 'true'
         run: |
           mkdir _site
           rsync -a --exclude '.git*' --exclude node_modules --exclude tests --exclude tools --exclude '.githooks' \
             --exclude 'package*.json' --exclude '*.config.js' --exclude server.js ./ _site/
       - uses: actions/upload-pages-artifact@v3
+        if: steps.mode.outputs.workflow == 'true'
       - id: deployment
+        if: steps.mode.outputs.workflow == 'true'
         uses: actions/deploy-pages@v4
