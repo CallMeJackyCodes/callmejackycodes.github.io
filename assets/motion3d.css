@@ -1,4 +1,4 @@
-/* ---------- Exploded view + fly-through (driven by exploded.js and flythrough.js) ----------
+/* ---------- Exploded view (exploded.js) + 3D page flythrough (flythrough.js) ----------
    Look: a technical drawing in deep space. Blueprint grid, hairline callouts, monospace readouts,
    the site's ice / glass / amber palette.                                                        */
 :root { --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace; }
@@ -59,14 +59,13 @@
   filter: drop-shadow(0 0 6px var(--ice)) drop-shadow(0 0 14px var(--glass)); mix-blend-mode: screen; }
 
 /* HUD */
-.xv-hud, .fly-hud { position: absolute; z-index: 5; left: max(24px, calc((100vw - 1180px) / 2)); right: max(24px, calc((100vw - 1180px) / 2)); top: 84px;
+.xv-hud { position: absolute; z-index: 5; left: max(24px, calc((100vw - 1180px) / 2)); right: max(24px, calc((100vw - 1180px) / 2)); top: 84px;
   display: flex; align-items: center; gap: 18px; flex-wrap: wrap; font: 600 12px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-.xv-state, .fly-read { color: var(--glass); }
-.xv-state::before, .fly-read::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: currentColor;
+.xv-state { color: var(--glass); }
+.xv-state::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: currentColor;
   box-shadow: 0 0 10px currentColor; vertical-align: 1px; animation: pulse 2.2s infinite; }
 .xv-meter { flex: 1; min-width: 80px; height: 1px; background: rgba(168, 228, 255, .15); position: relative; }
 .xv-meter i { position: absolute; inset: 0; background: linear-gradient(90deg, var(--glass), var(--amber)); transform-origin: left; transform: scaleX(0); }
-.fly-mode { margin-left: auto; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: rgba(5, 7, 13, .5); }
 
 .xv-copy { position: absolute; z-index: 4; left: max(24px, calc((100vw - 1180px) / 2)); bottom: 9vh; max-width: 34ch; pointer-events: none; }
 .xv-copy-a { opacity: var(--ca, 1); transform: translateY(calc((1 - var(--ca, 1)) * -30px)); }
@@ -86,46 +85,58 @@
 .xv-static .xv-pin { position: relative; height: auto; padding: 120px 0; gap: 40px; }
 .xv-static .xv-copy { position: static; opacity: 1; transform: none; order: -1; }
 
-/* ===== fly-through ===== */
-.fly { position: relative; height: 820vh; background: #04050a; isolation: isolate; }
-.fly-pin { position: sticky; top: 0; height: 100vh; overflow: hidden;
-  background: radial-gradient(50% 45% at 50% 50%, rgba(29, 79, 143, .28), transparent 75%), radial-gradient(80% 70% at 50% 50%, #070b16, #020307); }
-.fly-stars { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.fly-stage { position: absolute; inset: 0; }
-.fly-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.fly-pages { position: absolute; inset: 0; }
-.fly-intro { position: absolute; z-index: 3; left: max(24px, calc((100vw - 1180px) / 2)); bottom: 9vh; max-width: 30ch; pointer-events: none;
-  opacity: var(--intro, 1); transform: translateY(calc((1 - var(--intro, 1)) * -40px)); }
-.fly-intro .h-xl { margin-bottom: 14px; text-shadow: 0 6px 40px rgba(0, 0, 0, .8); }
-.fly-intro p { margin: 0; color: #d6e4f3; }
+/* ===== 3D page flythrough (flythrough.js) =====
+   Calm, editorial: solid panels, one accent (amber), real type hierarchy. The motion is the decoration.
+   Default (no JS, reduced motion): panels stack as ordinary sections. .pf-live turns on the 3D stage. */
+.pf { position: relative; padding: 120px 0 40px; background: #06080d; }
+.pf-stage { position: relative; }
+.pf-head { width: min(1180px, 100% - 48px); margin: 0 auto 40px; }
+.pf-label { margin: 0 0 10px; font: 600 12px/1 var(--mono, ui-monospace, monospace); letter-spacing: .16em; text-transform: uppercase; color: var(--amber); }
+.pf-title { margin: 0; font: 800 clamp(34px, 5vw, 64px)/1 var(--display); letter-spacing: -.045em; color: var(--text); }
+.pf-scene { display: grid; gap: 28px; width: min(1180px, 100% - 48px); margin: 0 auto; }
+.pf-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(24px, 4vw, 64px); align-items: center;
+  width: min(1080px, 100%); padding: clamp(26px, 4vw, 56px); border-radius: 20px; background: #0d1118; border: 1px solid rgba(238, 246, 255, .08);
+  box-shadow: 0 40px 80px -40px rgba(0, 0, 0, .9); color: var(--text); }
+.pf-kicker { margin: 0 0 18px; font: 600 13px/1 var(--mono, ui-monospace, monospace); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.pf-num { color: var(--amber); margin-right: 10px; }
+.pf-h { margin: 0 0 18px; font: 800 clamp(34px, 4.6vw, 68px)/.98 var(--display); letter-spacing: -.05em; }
+.pf-text { margin: 0 0 28px; max-width: 42ch; font-size: clamp(16px, 1.3vw, 19px); line-height: 1.6; color: #c3cfdd; }
+.pf-go { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 2px; font-weight: 650; color: var(--amber); text-decoration: none;
+  border-bottom: 1px solid rgba(243, 166, 74, .4); }
+.pf-go:hover, .pf-go:focus-visible { border-bottom-color: var(--amber); }
+.pf-media { margin: 0; }
+.pf-media img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; background: #111723; }
+.pf-media figcaption { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.pf-index { display: none; }
 
-/* a page: a little browser window */
-.fly-page { width: min(560px, 82vw); border-radius: 14px; overflow: hidden; color: var(--text);
-  background: linear-gradient(180deg, rgba(18, 26, 44, .96), rgba(8, 12, 22, .97)); border: 1px solid rgba(168, 228, 255, .2);
-  box-shadow: 0 40px 120px -30px rgba(0, 0, 0, .9), 0 0 0 1px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .06); }
-.fly-live .fly-pages .fly-page { position: absolute; left: 50%; top: 50%; visibility: hidden; will-change: transform, opacity, filter; transform-origin: 50% 50%; }
-.fly-live .fly-page.fly-active { border-color: rgba(111, 217, 189, .55); box-shadow: 0 40px 120px -30px rgba(0, 0, 0, .9), 0 0 60px -10px rgba(111, 217, 189, .35); }
-.fp-bar { display: flex; align-items: center; gap: 7px; padding: 10px 14px; background: rgba(255, 255, 255, .04); border-bottom: 1px solid rgba(168, 228, 255, .1); }
-.fp-bar i { width: 10px; height: 10px; border-radius: 50%; background: rgba(241, 237, 255, .18); }
-.fp-bar i:first-child { background: var(--coral); } .fp-bar i:nth-child(2) { background: var(--amber); } .fp-bar i:nth-child(3) { background: var(--glass); }
-.fp-bar span { margin-left: 10px; flex: 1; padding: 4px 12px; border-radius: 999px; background: rgba(0, 0, 0, .35); font: 500 12px/1.2 var(--mono); color: var(--muted); }
-.fp-body { display: grid; grid-template-columns: 42% 1fr; min-height: 250px; }
-.fp-body img { width: 100%; height: 100%; object-fit: cover; }
-.fp-copy { padding: 22px 24px 24px; display: flex; flex-direction: column; gap: 10px; }
-.fp-copy p { margin: 0; font-size: 15px; line-height: 1.5; color: #c9d8ea; }
-.fp-copy .fp-num { font: 600 11px/1 var(--mono); letter-spacing: .14em; color: var(--glass); }
-.fp-h { margin: 0; font: 850 34px/1 var(--display); letter-spacing: -.04em; }
-.fp-go { margin-top: auto; align-self: flex-start; padding: 9px 16px; border-radius: 999px; background: var(--amber); color: #23140a; font-weight: 650; font-size: 14px; text-decoration: none; }
-.fp-go:hover, .fp-go:focus-visible { background: #ffc47a; }
-@media (max-width: 560px) { .fp-body { grid-template-columns: 1fr; } .fp-body img { height: 140px; } .fly-mode { display: none; } }
+/* live: a tall track with a sticky stage; the scene is a 3D world, each panel a plane in it */
+.pf-live { height: 500vh; padding: 0; }
+.pf-live .pf-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; perspective: 1200px; perspective-origin: 50% 42%; }
+.pf-live .pf-head { position: absolute; z-index: 2; left: max(24px, calc((100vw - 1180px) / 2)); top: 92px; width: auto; margin: 0; pointer-events: none; }
+.pf-live .pf-title { font-size: clamp(18px, 1.6vw, 22px); letter-spacing: -.02em; color: var(--muted); font-weight: 600; }
+.pf-live .pf-lens, .pf-live .pf-scene { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
+.pf-live .pf-scene { display: block; width: auto; margin: 0; }
+.pf-live .pf-panel { position: absolute; left: 50%; top: 54%; width: min(1080px, 88vw); transform-origin: 50% 100%; will-change: transform, opacity; backface-visibility: hidden; }
+.pf-live .pf-index { display: flex; position: absolute; z-index: 2; right: max(20px, calc((100vw - 1240px) / 2)); top: 50%; transform: translateY(-50%); gap: 14px; align-items: stretch; }
+.pf-rail { position: relative; width: 1px; background: rgba(238, 246, 255, .14); }
+.pf-rail i { position: absolute; inset: 0; background: var(--amber); transform-origin: top; transform: scaleY(0); }
+.pf-index ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pf-index a { display: grid; place-items: center; min-width: 44px; min-height: 44px; font: 600 12px/1 var(--mono, ui-monospace, monospace); letter-spacing: .08em;
+  color: rgba(238, 246, 255, .4); text-decoration: none; transition: color .3s; }
+.pf-index a.on { color: var(--amber); }
+.pf-index a:hover { color: var(--text); }
 
-/* no JavaScript or reduced motion: a plain grid of the pages */
-.fly:not(.fly-live) { height: auto; }
-.fly:not(.fly-live) .fly-pin { position: relative; height: auto; padding: 140px 0 80px; display: flex; flex-direction: column; }
-.fly:not(.fly-live) .fly-intro { order: -1; }
-.fly:not(.fly-live) .fly-stars, .fly:not(.fly-live) .fly-hud { display: none; }
-.fly:not(.fly-live) .fly-stage { position: relative; }
-.fly:not(.fly-live) .fly-pages { position: relative; width: min(1180px, 100% - 48px); margin: 40px auto 0; display: grid; gap: 24px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); }
-.fly:not(.fly-live) .fly-page { width: auto; }
-.fly:not(.fly-live) .fly-intro { position: relative; left: auto; bottom: auto; width: min(1180px, 100% - 48px); margin: 0 auto; max-width: none; }
+@media (max-width: 760px) {
+  .pf-panel { grid-template-columns: 1fr; }
+  .pf-media { order: -1; }
+  .pf-media img { aspect-ratio: 16 / 9; }
+  .pf-live .pf-panel { left: calc(50% - 22px); top: 55%; width: calc(100vw - 76px); padding: 20px; }
+  .pf-live .pf-media img { aspect-ratio: 2 / 1; }
+  .pf-live .pf-head { display: none; }
+  .pf-live .pf-h { font-size: clamp(30px, 8.5vw, 40px); }
+  .pf-live .pf-text { font-size: 15px; margin-bottom: 14px; }
+  .pf-live .pf-media figcaption { display: none; }
+  .pf-live .pf-index { right: 6px; }
+  .pf-live .pf-index a { min-width: 34px; }
+}
+@media (max-width: 760px) and (max-height: 700px) { .pf-live .pf-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; } }

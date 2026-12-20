@@ -1,170 +1,146 @@
-// Fly-through: a camera flies down a corridor of pages, one per section of the site.
-// Every page is real HTML (text, images, a link). Where the browser supports HTML-in-Canvas
-// (<canvas content="drawable"> + ctx.drawElementImage, Chrome behind a flag), the pages are painted into a
-// canvas each frame with depth blur, and drawElementImage keeps them clickable and in the accessibility tree.
-// Everywhere else the same camera drives CSS transforms on the pages. Plain JS, no innerHTML.
+// 3D page flythrough. The page is a stack of physical planes in depth; scrolling flies a camera forward through them.
+// The panel you're leaving pitches back (top edge receding, like a floor tilting into the distance), drops and fades
+// behind you; the next one rises out of the depth ahead, sharpens and levels out flat so it reads perfectly at rest.
+//
+// Pure CSS 3D (no WebGL, no HTML-in-Canvas), so text stays real, selectable and accessible.
+// No libraries: the site's CSP allows only its own scripts, so the scroll mapping is a plain listener + rAF loop
+// (the same role GSAP ScrollTrigger would play). Only transform and opacity (and a small filter for depth cueing) change.
 (() => {
   'use strict';
-  const sec = document.querySelector('[data-fly]');
-  if (!sec) return;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { sec.classList.add('fly-static'); return; }
 
-  const $ = (s) => sec.querySelector(s);
+  // ---- tuning ----------------------------------------------------------------------------------------------------------
+  const PANEL_GAP = 900;          // px between panels along Z at a 1440 px wide viewport (scales with width, see layout())
+  const GAP_MIN_SCALE = 0.62;     // smallest width scale for the gap on phones
+  const DAMPING = 0.075;          // fraction of the remaining distance the camera covers per 60 Hz frame (lerp)
+  const TILT_MAX = 14;            // deg: world pitch while travelling between panels (0 at rest on a panel)
+  const TILT_FROM_SPEED = 3.2;    // deg of extra pitch per panel/s of flight speed (the max of distance and speed wins)
+  const LAND_TILT = 9;            // deg: panels ahead lean back a little so the stack reads as a receding landscape
+  const AHEAD_FADE = 2.4;         // panels: a panel this far ahead is fully faded out
+  const AHEAD_BLUR = 5;           // px of blur per panel of distance ahead (depth cueing), capped at BLUR_MAX
+  const BLUR_MAX = 7;
+  const AHEAD_DESAT = 0.55;       // saturation lost one panel ahead
+  const PASSED_PITCH = 42;        // deg: a panel you've flown past keeps pitching back up to this
+  const PASSED_DROP = 160;        // px: ...and drops this far
+  const PASSED_FADE = 0.55;       // panels behind the camera at which it's fully gone (well before it could clip the next)
+  const FOCUS_RANGE = 0.14;       // panels: within this distance a panel is "in focus" and receives clicks
+  const FOV_KICK = 0.04;          // max lens scale-up while flying fast (feels like a wider FOV), relaxes at rest
+  const FOV_SPEED = 2.5;          // panels/s at which the full kick is reached
+  const SNAP_DELAY = 220;         // ms of scroll stillness before a gentle snap to the nearest panel
+  const SNAP_RANGE = 0.32;        // only snap when already this close to a panel (never yanks across the page)
+
+  // ---- pure helpers (exposed for unit tests) ---------------------------------------------------------------------------
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-  const ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-  const stage = $('[data-fly-stage]'), holder = $('[data-fly-pages]');
-  const pages = [...sec.querySelectorAll('[data-fly-page]')];
-  const N = pages.length, readout = $('[data-fly-read]'), modeEl = $('[data-fly-mode]');
-  const starsCv = $('.fly-stars'), sctx = starsCv.getContext('2d');
-  pages.forEach((p) => p.querySelectorAll('img').forEach((img) => { img.loading = 'eager'; }));
-  sec.classList.add('fly-live');
-
-  // ---- renderer: HTML-in-Canvas when available, CSS transforms otherwise --------------------
-  const hasHIC = typeof CanvasRenderingContext2D !== 'undefined' &&
-    'drawElementImage' in CanvasRenderingContext2D.prototype && 'requestPaint' in HTMLCanvasElement.prototype;
-  let mode = 'css', cv = null, ctx = null, fails = 0;
-  const toCss = () => {                              // put the pages back in the DOM if canvas drawing fails
-    if (mode === 'css') return;
-    mode = 'css';
-    pages.forEach((p) => { p.removeAttribute('drawable'); holder.append(p); });
-    if (cv) { cv.onpaint = null; cv.remove(); }
-    stage.append(holder); modeEl.textContent = 'Renderer: CSS 3D';
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  // frame-rate independent lerp factor: DAMPING is defined per 60 Hz frame
+  const lerpK = (damping, dt) => 1 - Math.pow(1 - damping, dt * 60);
+  // world pitch: 0 when the camera sits on a panel, peaking half-way between two (sin of the fractional position),
+  // raised by flight speed, never beyond TILT_MAX so text is never unreadably skewed
+  const tiltFor = (pos, speed) => {
+    const between = Math.sin(Math.PI * (pos - Math.floor(pos)));      // 0 on a panel, 1 half-way
+    return clamp(Math.max(TILT_MAX * between, Math.abs(speed) * TILT_FROM_SPEED), 0, TILT_MAX);
   };
-  if (hasHIC) {
-    try {
-      cv = document.createElement('canvas'); cv.className = 'fly-canvas';
-      cv.setAttribute('content', 'drawable'); cv.setAttribute('layoutsubtree', '');   // current and earlier spellings
-      pages.forEach((p) => { p.setAttribute('drawable', ''); cv.append(p); });
-      holder.remove(); stage.append(cv);
-      ctx = cv.getContext('2d');
-      mode = 'hic'; modeEl.textContent = 'Renderer: HTML-in-Canvas';
-      cv.onpaint = () => drawCanvas();
-    } catch (_) { toCss(); }
-  }
-
-  // ---- world -------------------------------------------------------------------------------
-  let W = 0, H = 0, F = 800, R = 300, dpr = 1;
-  const D = 1700;                                    // distance between pages along the corridor
-  const pos = pages.map((_, i) => ({ a: i * 2.25 }));
-  const layout = () => {
-    W = stage.clientWidth; H = stage.clientHeight; dpr = Math.min(devicePixelRatio || 1, 2);
-    F = Math.max(560, Math.min(W, H * 1.6) * .75);
-    R = Math.min(W * .26, 360);
-    pos.forEach((p, i) => { p.x = i === 0 ? 0 : Math.cos(p.a) * R; p.y = i === 0 ? 0 : Math.sin(p.a) * R * .5; });
-    starsCv.width = W; starsCv.height = H;
-    if (cv) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-  };
-  new ResizeObserver(layout).observe(stage); layout();
-
-  // scroll -> camera position, with a dwell at each page so it can be read and clicked
-  const U0 = -.85, U1 = N - 1 + .3;                  // ends soon after the last page so no empty starfield is left
-  const dwell = (u) => { const k = Math.floor(u), fr = u - k; return k + ss(.28, .72, fr); };
-  const progress = () => { const r = sec.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - innerHeight)); };
-  const scrollToPage = (i) => {                      // keyboard focus on a page flies the camera to it
-    const r = sec.getBoundingClientRect(), span = r.height - innerHeight;
-    const p = (i - U0) / (U1 - U0);
-    scrollTo({ top: scrollY + r.top + p * span, behavior: 'instant' });
-  };
-  pages.forEach((p, i) => p.addEventListener('focusin', () => { if (Math.abs(cam.u - i) > .05) scrollToPage(i); }));
-
-  const cam = { u: U0, z: 0, x: 0, y: 0, v: 0, roll: 0 };
-  const view = [];                                   // per-page screen transform for this frame
-  const step = () => {
-    const p = progress(), u = dwell(U0 + p * (U1 - U0));
-    const z = u * D;
-    cam.v += ((z - cam.z) - cam.v) * .25;            // smoothed speed (world units per frame)
-    cam.z = z; cam.u = u;
-    const k = clamp(Math.floor(u), 0, N - 1), k2 = clamp(k + 1, 0, N - 1), fr = clamp(u - Math.floor(u));
-    const tx = pos[k].x + (pos[k2].x - pos[k].x) * fr, ty = pos[k].y + (pos[k2].y - pos[k].y) * fr;
-    cam.roll += (((tx - cam.x) * -.004) - cam.roll) * .1;
-    cam.x = tx; cam.y = ty;
-    view.length = 0;
-    pages.forEach((el, i) => {
-      const dz = i * D - cam.z;
-      const vis = dz > -.2 * D && dz < 5 * D;
-      let a = 0, s = 1, sx = 0, sy = 0, blur = 0;
-      if (vis) {
-        s = F / (F + dz);
-        a = (1 - ss(3 * D, 5 * D, dz)) * (1 - ss(0, .17 * D, -dz));
-        sx = W / 2 + (pos[i].x - cam.x) * s; sy = H / 2 + (pos[i].y - cam.y) * s;
-        blur = dz > 0 ? Math.min(7, dz / D * 2.4) : Math.min(10, -dz / D * 30);
-      }
-      view.push({ el, i, dz, vis: vis && a > .01, a, s, sx, sy, blur, roll: cam.roll + (pos[i].x - cam.x) * .00025 });
-    });
-    view.sort((m, n) => n.dz - m.dz);              // far to near
-    const near = clamp(Math.round(u), 0, N - 1);
-    readout.textContent = `Z ${String(Math.max(0, Math.round(cam.z))).padStart(5, '0')}  ·  PAGE ${String(near + 1).padStart(2, '0')}/${String(N).padStart(2, '0')}  ·  V ${Math.abs(cam.v).toFixed(0).padStart(3, '0')}`;
-    sec.style.setProperty('--intro', (1 - ss(.0, .06, p)).toFixed(3));
-  };
-
-  // ---- CSS renderer ------------------------------------------------------------------------------
-  const drawCss = () => {
-    view.forEach((v, order) => {
-      const st = v.el.style;
-      if (!v.vis) { st.visibility = 'hidden'; return; }
-      st.visibility = 'visible';
-      st.zIndex = String(order + 1);
-      st.opacity = v.a.toFixed(3);
-      st.filter = v.blur > .4 ? `blur(${v.blur.toFixed(1)}px)` : 'none';
-      st.transform = `translate(-50%, -50%) translate3d(${(v.sx - W / 2).toFixed(1)}px, ${(v.sy - H / 2).toFixed(1)}px, 0) rotate(${v.roll.toFixed(4)}rad) scale(${v.s.toFixed(4)})`;
-      v.el.classList.toggle('fly-active', Math.abs(v.dz) < .12 * D);
-    });
-  };
-
-  // ---- HTML-in-Canvas renderer -------------------------------------------------------------------
-  function drawCanvas() {
-    if (mode !== 'hic') return;
-    try {
-      ctx.reset ? ctx.reset() : ctx.clearRect(0, 0, cv.width, cv.height);
-      view.forEach((v) => {
-        if (!v.vis) { if (cv.clearElementGeometry) cv.clearElementGeometry(v.el); return; }
-        const w = v.el.offsetWidth, h = v.el.offsetHeight;
-        ctx.save();
-        ctx.globalAlpha = v.a;
-        ctx.filter = v.blur > .4 ? `blur(${(v.blur * dpr).toFixed(1)}px)` : 'none';
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.translate(v.sx, v.sy); ctx.rotate(v.roll); ctx.scale(v.s, v.s);
-        // glow behind the page, then the page itself
-        ctx.shadowColor = 'rgba(111, 217, 189, .28)'; ctx.shadowBlur = 60 * v.s * dpr;
-        ctx.drawElementImage(v.el, -w / 2, -h / 2);
-        ctx.restore();
-      });
-      fails = 0;
-    } catch (_) {
-      if (++fails > 20) toCss();                     // no snapshot yet is normal for a frame or two; give up after that
+  // state of one panel from u = its index minus the camera position (in panels): u > 0 ahead, u < 0 already passed
+  const panelState = (u) => {
+    if (u >= 0) {
+      const near = clamp(u);
+      return {
+        opacity: 1 - smooth(0.05, AHEAD_FADE, u) * 0.92 - (u > AHEAD_FADE ? 0.08 : 0),
+        blur: Math.min(BLUR_MAX, u * AHEAD_BLUR) * smooth(0, 0.35, u),   // nothing at rest; quickly sharp as it arrives
+        sat: 1 - AHEAD_DESAT * near,
+        rotateX: LAND_TILT * near,
+        y: 0,
+        focus: u < FOCUS_RANGE,
+      };
     }
-  }
-
-  // ---- warp stars ------------------------------------------------------------------------------------
-  let seed = 11;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-  const stars = Array.from({ length: 420 }, () => ({ x: (rnd() - .5) * 5000, y: (rnd() - .5) * 3200, z: rnd() * 8000, b: rnd() }));
-  const drawStars = () => {
-    sctx.clearRect(0, 0, W, H);
-    const speed = Math.min(1, Math.abs(cam.v) / 260);
-    stars.forEach((s) => {
-      let dz = ((s.z - cam.z) % 8000 + 8000) % 8000 + 40;
-      const k = F / dz, x = W / 2 + (s.x - cam.x * .4) * k, y = H / 2 + (s.y - cam.y * .4) * k;
-      if (x < -50 || x > W + 50 || y < -50 || y > H + 50) return;
-      const k2 = F / (dz + 40 + speed * 900), x2 = W / 2 + (s.x - cam.x * .4) * k2, y2 = H / 2 + (s.y - cam.y * .4) * k2;
-      const a = Math.min(1, (1 - dz / 8000) * 1.4) * (.35 + s.b * .65);
-      sctx.strokeStyle = s.b > .85 ? `rgba(243,166,74,${a})` : s.b > .6 ? `rgba(168,228,255,${a})` : `rgba(238,246,255,${a})`;
-      sctx.lineWidth = Math.max(.6, k * 1.6);
-      sctx.beginPath(); sctx.moveTo(x2, y2); sctx.lineTo(x + .01, y); sctx.stroke();
-    });
+    const p = -u;                                                         // how far behind the camera, in panels
+    return {
+      opacity: 1 - smooth(0, PASSED_FADE, p),
+      blur: Math.min(BLUR_MAX, p * 10),
+      sat: 1,
+      rotateX: PASSED_PITCH * smooth(0, 0.6, p),
+      y: PASSED_DROP * smooth(0, 0.6, p),
+      focus: p < FOCUS_RANGE,
+    };
   };
+  window.PageFlythrough = { tiltFor, panelState, lerpK, constants: { PANEL_GAP, TILT_MAX, DAMPING, FOV_KICK, PASSED_FADE } };
 
-  // ---- loop: runs only while the section is on screen ------------------------------------------------
-  let running = false, raf = 0;
-  const loop = () => {
+  // ---- set up ----------------------------------------------------------------------------------------------------------
+  const sec = document.querySelector('[data-pf]');
+  if (!sec) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;   // flat, stacked, fully readable (CSS default)
+  const scene = sec.querySelector('[data-pf-scene]'), lens = sec.querySelector('[data-pf-lens]'), rail = sec.querySelector('[data-pf-rail]');
+  const panels = [...sec.querySelectorAll('[data-pf-panel]')], N = panels.length, links = [...sec.querySelectorAll('.pf-index a')];
+  if (N < 2) return;
+  sec.classList.add('pf-live');
+
+  let gap = PANEL_GAP, top = 0, span = 1;
+  const layout = () => {                                                   // recompute on resize: spacing, camera range
+    gap = PANEL_GAP * clamp(innerWidth / 1440, GAP_MIN_SCALE, 1);
+    top = sec.getBoundingClientRect().top + scrollY;
+    span = Math.max(1, sec.offsetHeight - innerHeight);
+    sec.style.setProperty('--pf-gap', `${gap}px`);
+  };
+  layout();
+  const ro = new ResizeObserver(layout); ro.observe(sec);
+  addEventListener('resize', layout);
+
+  // target camera position (in panels) comes from scroll; the rendered one eases toward it every frame
+  const targetPos = () => clamp((scrollY - top) / span) * (N - 1);
+  let pos = targetPos(), speed = 0, last = performance.now(), raf = 0, running = false, snapT = 0, snapping = false;
+
+  const render = (now) => {
     raf = 0;
-    if (!running) return;
-    step(); drawStars();
-    if (mode === 'hic') cv.requestPaint(); else drawCss();
-    raf = requestAnimationFrame(loop);
+    const dt = Math.min(0.1, (now - last) / 1000) || 1 / 60; last = now;
+    const target = targetPos(), prev = pos;
+    pos += (target - pos) * lerpK(DAMPING, dt);
+    if (Math.abs(target - pos) < 1e-4) pos = target;
+    speed += ((pos - prev) / dt - speed) * lerpK(0.2, dt);                // smoothed flight speed, panels/s
+
+    const tilt = tiltFor(pos, speed), kick = 1 + FOV_KICK * clamp(Math.abs(speed) / FOV_SPEED);
+    // rotateX first pivots the world about the plane the camera is looking at (z = 0 after the translate), so the
+    // panel in view tips back in place while the ones further away swing up like a landscape seen from a plane
+    scene.style.transform = `rotateX(${tilt.toFixed(3)}deg) translateZ(${(pos * gap).toFixed(2)}px)`;
+    lens.style.transform = `scale(${kick.toFixed(4)})`;
+    panels.forEach((el, i) => {
+      const s = panelState(i - pos);
+      el.style.transform = `translate(-50%, -50%) translateZ(${(-i * gap).toFixed(1)}px) translateY(${s.y.toFixed(1)}px) rotateX(${s.rotateX.toFixed(3)}deg)`;
+      el.style.opacity = s.opacity.toFixed(3);
+      el.style.filter = s.blur > 0.15 || s.sat < 0.99 ? `blur(${s.blur.toFixed(2)}px) saturate(${s.sat.toFixed(3)})` : 'none';
+      el.style.visibility = s.opacity < 0.01 ? 'hidden' : 'visible';
+      el.classList.toggle('pf-focus', s.focus);
+      el.toggleAttribute('inert', !s.focus);                              // links in a panel work only when it's at rest in front of you
+    });
+    const near = Math.round(pos);
+    links.forEach((a, i) => a.classList.toggle('on', i === near));
+    if (rail) rail.style.transform = `scaleY(${(pos / (N - 1)).toFixed(4)})`;
+    if (running && (Math.abs(target - pos) > 1e-4 || Math.abs(speed) > 1e-3)) raf = requestAnimationFrame(render);
   };
-  new IntersectionObserver(([e]) => {
-    running = e.isIntersecting;
-    if (running && !raf) raf = requestAnimationFrame(loop);
-  }, { rootMargin: '100px 0px' }).observe(sec);
+  const kickLoop = () => { if (!raf && running) { last = performance.now(); raf = requestAnimationFrame(render); } };
+
+  // gentle snap: when the scroll rests close to a panel, ease the page to exactly that panel
+  const scrollToPos = (p) => scrollTo({ top: top + (p / (N - 1)) * span, behavior: 'smooth' });
+  const onScroll = () => {
+    kickLoop();
+    clearTimeout(snapT);
+    if (snapping) { snapping = false; return; }
+    snapT = setTimeout(() => {
+      const p = targetPos(), r = Math.round(p), inside = scrollY > top && scrollY < top + span;
+      if (inside && Math.abs(p - r) > 0.01 && Math.abs(p - r) < SNAP_RANGE) { snapping = true; scrollToPos(r); }
+    }, SNAP_DELAY);
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  links.forEach((a, i) => a.addEventListener('click', (e) => { e.preventDefault(); scrollToPos(i); }));
+  // keyboard: focusing into a panel (Tab) flies to it, so focus never lands on an invisible link
+  panels.forEach((el, i) => el.addEventListener('focusin', () => { if (Math.abs(targetPos() - i) > 0.05) scrollToPos(i); }));
+
+  const io = new IntersectionObserver(([e]) => { running = e.isIntersecting; if (running) kickLoop(); }, { rootMargin: '200px 0px' });
+  io.observe(sec);
+  render(performance.now());
+
+  // clean-up hook (the page never unmounts this section, but keep it tidy for reuse)
+  window.PageFlythrough.destroy = () => {
+    removeEventListener('scroll', onScroll); removeEventListener('resize', layout); ro.disconnect(); io.disconnect();
+    cancelAnimationFrame(raf); clearTimeout(snapT); sec.classList.remove('pf-live');
+    [scene, lens, ...panels].forEach((el) => { el.removeAttribute('style'); el.removeAttribute('inert'); el.classList.remove('pf-focus'); });
+  };
 })();

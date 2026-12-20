@@ -280,109 +280,56 @@
       <p class="game-more reveal"><a href="below-the-iceberg/">How to play, packs and more</a></p>
     </section>
 
-    <!-- FLY-THROUGH: the camera flies down a corridor of pages. In browsers with HTML-in-Canvas
-         (canvas content="drawable" + drawElementImage) the real, clickable HTML pages are painted into a canvas;
-         everywhere else flythrough.js runs the same camera with CSS transforms. -->
-    <section class="fly" id="flythrough" data-fly aria-label="Fly-through of every page on this site">
-      <div class="fly-pin">
-        <canvas class="fly-stars" aria-hidden="true"></canvas>
-        <div class="fly-stage" data-fly-stage>
-          <div class="fly-pages" data-fly-pages>
-            <article class="fly-page" data-fly-page>
-              <div class="fp-bar"><i></i><i></i><i></i><span>jerry.yu/about</span></div>
-              <div class="fp-body">
-                <img src="media/art/wish-upon-a-star-2024.jpg" alt="" loading="lazy" decoding="async">
-                <div class="fp-copy">
-                  <p class="fp-num">01 / 07</p>
-                  <h3 class="fp-h">About</h3>
-                  <p>Biology at UC Santa Cruz, bioinformatics minor, 3.98 GPA. Half lab bench, half animation desk.</p>
-                  <a class="fp-go" href="#about">About me &rarr;</a>
-                </div>
-              </div>
-            </article>
-            <article class="fly-page" data-fly-page>
-              <div class="fp-bar"><i></i><i></i><i></i><span>jerry.yu/research</span></div>
-              <div class="fp-body">
-                <img src="media/art/kaleidoscopic-perception-2022.jpg" alt="" loading="lazy" decoding="async">
-                <div class="fp-copy">
-                  <p class="fp-num">02 / 07</p>
-                  <h3 class="fp-h">Research</h3>
-                  <p>Drug development, genetic engineering, telomere biology, protein science, immunology, answered with computational tools.</p>
-                  <a class="fp-go" href="#research">Research interests &rarr;</a>
-                </div>
-              </div>
-            </article>
-            <article class="fly-page" data-fly-page>
-              <div class="fp-bar"><i></i><i></i><i></i><span>jerry.yu/animation</span></div>
-              <div class="fp-body">
-                <img src="media/previews/titan-and-ships.jpg" alt="" loading="lazy" decoding="async">
-                <div class="fp-copy">
-                  <p class="fp-num">03 / 07</p>
-                  <h3 class="fp-h">Animation</h3>
-                  <p>ELE IMPACT, a 2D action short I animate end to end: boards, line, colour, comp and sound.</p>
-                  <a class="fp-go" href="#animation">Watch previews &rarr;</a>
-                </div>
-              </div>
-            </article>
-            <article class="fly-page" data-fly-page>
-              <div class="fp-bar"><i></i><i></i><i></i><span>jerry.yu/studio</span></div>
-              <div class="fp-body">
-                <img src="media/poster.jpg" alt="" loading="lazy" decoding="async">
-                <div class="fp-copy">
-                  <p class="fp-num">04 / 07</p>
-                  <h3 class="fp-h">3D studio</h3>
-                  <p>The room where it all gets made, rebuilt in 3D. Sit at the desk and use the computer.</p>
-                  <a class="fp-go" href="#studio">Step inside &rarr;</a>
-                </div>
-              </div>
-            </article>
-            <article class="fly-page" data-fly-page>
-              <div class="fp-bar"><i></i><i></i><i></i><span>jerry.yu/paintings</span></div>
-              <div class="fp-body">
-                <img src="media/art/rocket-district-2024.jpg" alt="" loading="lazy" decoding="async">
-                <div class="fp-copy">
-                  <p class="fp-num">05 / 07</p>
-                  <h3 class="fp-h">Paintings</h3>
-                  <p>Digital paintings from 2020 to now: sci-fi worlds, machines and surreal scenes.</p>
-                  <a class="fp-go" href="#art">See the gallery &rarr;</a>
-                </div>
-              </div>
-            </article>
-            <article class="fly-page" data-fly-page>
-              <div class="fp-bar"><i></i><i></i><i></i><span>jerry.yu/game</span></div>
-              <div class="fp-body">
-                <img src="below-the-iceberg/img/cover.jpg" alt="" loading="lazy" decoding="async">
-                <div class="fp-copy">
-                  <p class="fp-num">06 / 07</p>
-                  <h3 class="fp-h">Game</h3>
-                  <p>Below the Iceberg: seven prompts, 25 seconds each. The rarer your answer, the deeper it sinks.</p>
-                  <a class="fp-go" href="#game">Play the game &rarr;</a>
-                </div>
-              </div>
-            </article>
-            <article class="fly-page" data-fly-page>
-              <div class="fp-bar"><i></i><i></i><i></i><span>jerry.yu/contact</span></div>
-              <div class="fp-body">
-                <img src="media/art/exoplanet-exploration-2023.jpg" alt="" loading="lazy" decoding="async">
-                <div class="fp-copy">
-                  <p class="fp-num">07 / 07</p>
-                  <h3 class="fp-h">Contact</h3>
-                  <p>Message me on LinkedIn, or follow the channel for new films.</p>
-                  <a class="fp-go" href="#contact">Get in touch &rarr;</a>
-                </div>
-              </div>
-            </article>
+    <!-- 3D PAGE FLYTHROUGH: each panel is a physical plane in depth. Scrolling flies the camera forward: the panel you're on
+         pitches back like a floor tilting away and drops behind, the next rises out of the distance and levels out flat to read.
+         CSS 3D only (real, selectable text). Without JS or with reduced motion the panels simply stack. See flythrough.js. -->
+    <section class="pf" id="flythrough" data-pf aria-label="Fly through the site: research, animation, paintings, studio">
+      <div class="pf-stage">
+        <header class="pf-head">
+          <p class="pf-label">Fly-through</p>
+          <h2 class="pf-title">Four rooms, one flight.</h2>
+        </header>
+        <div class="pf-lens" data-pf-lens>
+          <div class="pf-scene" data-pf-scene>
+          <article class="pf-panel" id="pf-1" data-pf-panel aria-labelledby="pf-1-h">
+            <div class="pf-copy">
+              <p class="pf-kicker"><span class="pf-num">01</span> Research</p>
+              <h3 class="pf-h" id="pf-1-h">Biology, asked with code.</h3>
+              <p class="pf-text">Drug development, genetic engineering, telomere biology, protein science and immunology. 200+ hours of wet and dry lab work so far, and Python on the side, because the next answers will come out of data.</p>
+              <a class="pf-go" href="#research">Research interests &rarr;</a>
+            </div>
+            <figure class="pf-media"><img src="media/art/kaleidoscopic-perception-2022.jpg" alt="" loading="lazy" decoding="async"><figcaption>Kaleidoscopic Perception, 2022</figcaption></figure>
+          </article>
+          <article class="pf-panel" id="pf-2" data-pf-panel aria-labelledby="pf-2-h">
+            <div class="pf-copy">
+              <p class="pf-kicker"><span class="pf-num">02</span> Animation</p>
+              <h3 class="pf-h" id="pf-2-h">Every frame, by hand.</h3>
+              <p class="pf-text">ELE IMPACT is a 2D action short I make end to end: boards, line art, colour, compositing and sound. More than 4,000 hours in, final cut planned for 2028.</p>
+              <a class="pf-go" href="#animation">Watch the previews &rarr;</a>
+            </div>
+            <figure class="pf-media"><img src="media/previews/titan-and-ships.jpg" alt="" loading="lazy" decoding="async"><figcaption>ELE IMPACT, scene 01</figcaption></figure>
+          </article>
+          <article class="pf-panel" id="pf-3" data-pf-panel aria-labelledby="pf-3-h">
+            <div class="pf-copy">
+              <p class="pf-kicker"><span class="pf-num">03</span> Paintings</p>
+              <h3 class="pf-h" id="pf-3-h">Worlds, since 2020.</h3>
+              <p class="pf-text">Sci-fi cities, machines and surreal scenes, painted digitally. Fourteen of them hang in the gallery, from a first piece in 2020 to now.</p>
+              <a class="pf-go" href="#art">See the paintings &rarr;</a>
+            </div>
+            <figure class="pf-media"><img src="media/art/rocket-district-2024.jpg" alt="" loading="lazy" decoding="async"><figcaption>Rocket District, 2024</figcaption></figure>
+          </article>
+          <article class="pf-panel" id="pf-4" data-pf-panel aria-labelledby="pf-4-h">
+            <div class="pf-copy">
+              <p class="pf-kicker"><span class="pf-num">04</span> Studio</p>
+              <h3 class="pf-h" id="pf-4-h">Step into the room.</h3>
+              <p class="pf-text">The desk where it all gets made, rebuilt in 3D. Sit down at the computer: the reel, the CV, a drawing app and the game are all on it.</p>
+              <a class="pf-go" href="desk/">Enter the studio &rarr;</a>
+            </div>
+            <figure class="pf-media"><img src="media/poster.jpg" alt="" loading="lazy" decoding="async"><figcaption>Jerry’s Studio</figcaption></figure>
+          </article>
           </div>
         </div>
-        <div class="fly-hud" aria-hidden="true">
-          <span class="fly-title">FIG. 02 &mdash; FLY-THROUGH</span>
-          <span class="fly-read" data-fly-read>Z 00000</span>
-          <span class="fly-mode" data-fly-mode>Renderer: CSS 3D</span>
-        </div>
-        <div class="fly-intro">
-          <h2 class="h-xl">The whole site,<br>at speed.</h2>
-          <p>Scroll to fly through every page. Select one to jump there.</p>
-        </div>
+        <nav class="pf-index" aria-label="Fly-through stops"><span class="pf-rail" aria-hidden="true"><i data-pf-rail></i></span><ol><li><a href="#pf-1" aria-label="Research"><span>01</span></a></li><li><a href="#pf-2" aria-label="Animation"><span>02</span></a></li><li><a href="#pf-3" aria-label="Paintings"><span>03</span></a></li><li><a href="#pf-4" aria-label="Studio"><span>04</span></a></li></ol></nav>
       </div>
     </section>
 

@@ -33,9 +33,9 @@
   document.documentElement.classList.add('motion');
 
   // ---- Doherty threshold: shimmer placeholders until images decode --------------------------------------------------
-  $$('[data-gallery] img, .yt img, .fly-page img, .tablet-poster').forEach((img) => {
+  $$('[data-gallery] img, .yt img, .pf-media img, .tablet-poster').forEach((img) => {
     if (img.complete && img.naturalWidth) return;
-    const host = img.closest('button, .yt, .fp-body, .tablet-3d') || img.parentElement;
+    const host = img.closest('button, .yt, .pf-media, .tablet-3d') || img.parentElement;
     host.classList.add('skel');
     const done = () => host.classList.remove('skel');
     img.addEventListener('load', done, { once: true }); img.addEventListener('error', done, { once: true });
@@ -50,7 +50,7 @@
   if (reduced) return;    // everything below is motion
 
   // ---- Staggering + follow-through: children enter one after another and overshoot slightly -------------------------------
-  const groups = ['[data-clips]', '.kit', '.stats', '.grid', '.contact', '.fly:not(.fly-live) .fly-pages'];
+  const groups = ['[data-clips]', '.kit', '.stats', '.grid', '.contact', '.pf:not(.pf-live) .pf-scene'];
   const sio = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('stg-in'); sio.unobserve(e.target); } }), { rootMargin: '0px 0px -10% 0px' });
   groups.forEach((sel) => $$(sel).forEach((g) => {
     const kids = [...g.children].filter((k) => !k.matches('h2, h3, .space'));
@@ -61,7 +61,7 @@
   }));
 
   // ---- Anticipation: arrows pull back before they shoot forward ---------------------------------------------------------------
-  $$('.fp-go, .yt .btn, .game-more a').forEach((a) => {
+  $$('.pf-go, .yt .btn, .game-more a').forEach((a) => {
     const n = [...a.childNodes].reverse().find((c) => c.nodeType === 3 && /\u2192\s*$/.test(c.textContent));
     if (n) { n.textContent = n.textContent.replace(/\s*\u2192\s*$/, ' '); const s = document.createElement('span'); s.className = 'arw'; s.textContent = '\u2192'; s.setAttribute('aria-hidden', 'true'); a.append(s); }
     else if (!a.querySelector('.arw')) { const s = document.createElement('span'); s.className = 'arw'; s.textContent = '\u2192'; s.setAttribute('aria-hidden', 'true'); a.append(' ', s); }
@@ -100,7 +100,7 @@
   }
 
   // ---- Secondary action: a soft light follows the pointer over cards ----------------------------------------------------------------------
-  if (fine) $$('.clip, .kit > div, .fly-page').forEach((c) => {
+  if (fine) $$('.clip, .kit > div').forEach((c) => {
     c.classList.add('spot');
     c.addEventListener('pointermove', (e) => { const r = c.getBoundingClientRect(); c.style.setProperty('--mx', `${e.clientX - r.left}px`); c.style.setProperty('--my', `${e.clientY - r.top}px`); });
   });
