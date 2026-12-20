@@ -9,7 +9,10 @@
   <title>Jerry's Portfolio | Jerry Yu: biology, art &amp; animation</title>
   <meta name="description" content="Jerry Yu: UC Santa Cruz biology student (bioinformatics minor), digital artist and 2D animator. Roadmap, research interests, paintings and animation.">
   <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/motion3d.css">
   <script src="assets/site.js" defer></script>
+  <script src="assets/exploded.js" defer></script>
+  <script src="assets/flythrough.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#about">Skip to content</a>
@@ -150,6 +153,36 @@
       </div>
     </section>
 
+    <!-- EXPLODED VIEW: one shot splits into nine tiles that flip to nine subscenes, then lock back together.
+         exploded.js builds the tiles and paints them from two videos: the master shot and a 3x3 mosaic of subscenes. -->
+    <section class="xv" id="breakdown" data-xv aria-label="Exploded view: one shot from ELE IMPACT breaks into nine subscenes and reassembles">
+      <div class="xv-pin">
+        <div class="xv-grid-bg" aria-hidden="true"></div>
+        <div class="xv-hud" aria-hidden="true">
+          <span class="xv-fig">FIG. 01 &mdash; EXPLODED VIEW</span>
+          <span class="xv-state" data-xv-state>ASSEMBLED</span>
+          <span class="xv-meter"><i data-xv-meter></i></span>
+        </div>
+        <div class="xv-stage">
+          <div class="xv-frame" data-xv-frame>
+            <img class="xv-poster" src="media/exploded/subscenes.jpg" width="1920" height="1080" alt="Nine subscenes from the ELE IMPACT rough cut in a three by three grid" loading="lazy">
+            <span class="xv-seams" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="xv-copy xv-copy-a">
+          <p class="xv-kicker">ELE IMPACT &middot; breakdown</p>
+          <h2 class="xv-h">One shot.<br><span>Nine scenes.</span></h2>
+          <p>Keep scrolling: the frame comes apart into the scenes it's cut from.</p>
+        </div>
+        <div class="xv-copy xv-copy-b" aria-hidden="true">
+          <p class="xv-kicker">Reassembled</p>
+          <h2 class="xv-h">Back to <span>one.</span></h2>
+        </div>
+        <video class="xv-src" data-xv-master muted loop playsinline preload="metadata" poster="media/previews/titan-and-ships.jpg" src="media/previews/titan-and-ships.mp4" aria-hidden="true" tabindex="-1"></video>
+        <video class="xv-src" data-xv-sub muted loop playsinline preload="metadata" poster="media/exploded/subscenes.jpg" src="media/exploded/subscenes.mp4" aria-hidden="true" tabindex="-1"></video>
+      </div>
+    </section>
+
     <!-- ANIMATION: short previews from ELE IMPACT, full films on YouTube -->
     <section class="animation wrap" id="animation">
       <h2 class="h-xl reveal">Animation</h2>
@@ -241,6 +274,112 @@
           <span class="btn btn-amber">Play the game</span></span>
       </a>
       <p class="game-more reveal"><a href="below-the-iceberg/">How to play, packs and more</a></p>
+    </section>
+
+    <!-- FLY-THROUGH: the camera flies down a corridor of pages. In browsers with HTML-in-Canvas
+         (canvas content="drawable" + drawElementImage) the real, clickable HTML pages are painted into a canvas;
+         everywhere else flythrough.js runs the same camera with CSS transforms. -->
+    <section class="fly" id="flythrough" data-fly aria-label="Fly-through of every page on this site">
+      <div class="fly-pin">
+        <canvas class="fly-stars" aria-hidden="true"></canvas>
+        <div class="fly-stage" data-fly-stage>
+          <div class="fly-pages" data-fly-pages>
+            <article class="fly-page" data-fly-page>
+              <div class="fp-bar"><i></i><i></i><i></i><span>jerry.yu/about</span></div>
+              <div class="fp-body">
+                <img src="media/art/wish-upon-a-star-2024.jpg" alt="" loading="lazy" decoding="async">
+                <div class="fp-copy">
+                  <p class="fp-num">01 / 07</p>
+                  <h3 class="fp-h">About</h3>
+                  <p>Biology at UC Santa Cruz, bioinformatics minor, 3.98 GPA. Half lab bench, half animation desk.</p>
+                  <a class="fp-go" href="#about">About me &rarr;</a>
+                </div>
+              </div>
+            </article>
+            <article class="fly-page" data-fly-page>
+              <div class="fp-bar"><i></i><i></i><i></i><span>jerry.yu/research</span></div>
+              <div class="fp-body">
+                <img src="media/art/kaleidoscopic-perception-2022.jpg" alt="" loading="lazy" decoding="async">
+                <div class="fp-copy">
+                  <p class="fp-num">02 / 07</p>
+                  <h3 class="fp-h">Research</h3>
+                  <p>Drug development, genetic engineering, telomere biology, protein science, immunology, answered with computational tools.</p>
+                  <a class="fp-go" href="#research">Research interests &rarr;</a>
+                </div>
+              </div>
+            </article>
+            <article class="fly-page" data-fly-page>
+              <div class="fp-bar"><i></i><i></i><i></i><span>jerry.yu/animation</span></div>
+              <div class="fp-body">
+                <img src="media/previews/titan-and-ships.jpg" alt="" loading="lazy" decoding="async">
+                <div class="fp-copy">
+                  <p class="fp-num">03 / 07</p>
+                  <h3 class="fp-h">Animation</h3>
+                  <p>ELE IMPACT, a 2D action short I animate end to end: boards, line, colour, comp and sound.</p>
+                  <a class="fp-go" href="#animation">Watch previews &rarr;</a>
+                </div>
+              </div>
+            </article>
+            <article class="fly-page" data-fly-page>
+              <div class="fp-bar"><i></i><i></i><i></i><span>jerry.yu/studio</span></div>
+              <div class="fp-body">
+                <img src="media/poster.jpg" alt="" loading="lazy" decoding="async">
+                <div class="fp-copy">
+                  <p class="fp-num">04 / 07</p>
+                  <h3 class="fp-h">3D studio</h3>
+                  <p>The room where it all gets made, rebuilt in 3D. Sit at the desk and use the computer.</p>
+                  <a class="fp-go" href="#studio">Step inside &rarr;</a>
+                </div>
+              </div>
+            </article>
+            <article class="fly-page" data-fly-page>
+              <div class="fp-bar"><i></i><i></i><i></i><span>jerry.yu/paintings</span></div>
+              <div class="fp-body">
+                <img src="media/art/rocket-district-2024.jpg" alt="" loading="lazy" decoding="async">
+                <div class="fp-copy">
+                  <p class="fp-num">05 / 07</p>
+                  <h3 class="fp-h">Paintings</h3>
+                  <p>Digital paintings from 2020 to now: sci-fi worlds, machines and surreal scenes.</p>
+                  <a class="fp-go" href="#art">See the gallery &rarr;</a>
+                </div>
+              </div>
+            </article>
+            <article class="fly-page" data-fly-page>
+              <div class="fp-bar"><i></i><i></i><i></i><span>jerry.yu/game</span></div>
+              <div class="fp-body">
+                <img src="below-the-iceberg/img/cover.jpg" alt="" loading="lazy" decoding="async">
+                <div class="fp-copy">
+                  <p class="fp-num">06 / 07</p>
+                  <h3 class="fp-h">Game</h3>
+                  <p>Below the Iceberg: seven prompts, 25 seconds each. The rarer your answer, the deeper it sinks.</p>
+                  <a class="fp-go" href="#game">Play the game &rarr;</a>
+                </div>
+              </div>
+            </article>
+            <article class="fly-page" data-fly-page>
+              <div class="fp-bar"><i></i><i></i><i></i><span>jerry.yu/contact</span></div>
+              <div class="fp-body">
+                <img src="media/art/exoplanet-exploration-2023.jpg" alt="" loading="lazy" decoding="async">
+                <div class="fp-copy">
+                  <p class="fp-num">07 / 07</p>
+                  <h3 class="fp-h">Contact</h3>
+                  <p>Message me on LinkedIn, or follow the channel for new films.</p>
+                  <a class="fp-go" href="#contact">Get in touch &rarr;</a>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="fly-hud" aria-hidden="true">
+          <span class="fly-title">FIG. 02 &mdash; FLY-THROUGH</span>
+          <span class="fly-read" data-fly-read>Z 00000</span>
+          <span class="fly-mode" data-fly-mode>Renderer: CSS 3D</span>
+        </div>
+        <div class="fly-intro">
+          <h2 class="h-xl">The whole site,<br>at speed.</h2>
+          <p>Scroll to fly through every page. Select one to jump there.</p>
+        </div>
+      </div>
     </section>
 
     <section class="contact wrap" id="contact">
