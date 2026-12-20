@@ -284,3 +284,16 @@ body.photo .hud-views, body.photo .hud-hint { opacity: .25; }
 @media (max-width: 640px) { .hud-name { display: none; } }
 .gamewin { display: flex; flex-direction: column; background: #041a2e; }
 .gamewin iframe { flex: 1; width: 100%; border: 0; background: #041a2e; }
+
+/* ---- shared switcher / privacy link in the studio HUD ----
+   The way back to the portfolio sits above the loading screen, so it works from the first frame. */
+.hud-title { z-index: 11; }
+body:has(#loader:not(.done)) #hud { z-index: 11; }
+body:has(#loader:not(.done)) .hud-views, body:has(#loader:not(.done)) .hud-render, body:has(#loader:not(.done)) .hud-hint { visibility: hidden; }
+.hud-title .jy-switch { pointer-events: auto; }
+.hud-privacy { font-size: 12px; color: rgba(242, 236, 228, .6) !important; text-decoration: none; padding: 10px 6px; }
+.hud-privacy:hover { color: var(--ink) !important; }
+.hud-views.frost, .hud-render.frost { background: var(--fg-glass); }
+
+:root { --notice-top: 70px; }
+@media (max-width: 760px) { :root { --notice-top: 118px; } }

@@ -1,0 +1,22 @@
+{
+  "name": "callmejackycodes.github.io",
+  "private": true,
+  "description": "Jerry Yu | Dynamic Portfolio & Research: static site, tests and tooling (nothing here is shipped to visitors).",
+  "type": "module",
+  "scripts": {
+    "serve": "node server.js",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:policy": "vitest run tests/policy",
+    "test:e2e": "playwright test",
+    "test:e2e:quick": "playwright test --grep-invert @slow",
+    "verify": "npm test && npm run test:e2e:quick",
+    "prepare": "git config core.hooksPath .githooks || true"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "jsdom": "^25.0.1",
+    "vitest": "^2.1.8"
+  },
+  "engines": { "node": ">=20" }
+}

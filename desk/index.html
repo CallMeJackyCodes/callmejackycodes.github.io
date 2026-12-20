@@ -2,12 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self'; font-src 'self'; connect-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self'; font-src 'self'; connect-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Jerry's Studio | 3D studio</title>
+  <title>Jerry's Studio | Dynamic Portfolio &amp; Research</title>
   <meta name="description" content="Jerry Yu's interactive 3D studio: animation reel, art portfolio and CV on a simulated desktop.">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="../assets/switch.css">
+  <script src="../assets/switch.js" defer></script>
 </head>
 <body>
   <div id="css3d"></div>          <!-- the live Windows desktop, positioned in 3D -->
@@ -18,15 +20,15 @@
     <p id="loader-txt">Loading the studio</p>
   </div>
   <div id="hud">
-    <div class="hud-title"><a class="hud-back" href="../" aria-label="Back to Jerry's Portfolio"><span aria-hidden="true">&#8592;</span> Portfolio</a> <span class="hud-name">Jerry's Studio</span></div>
-    <nav class="hud-views" aria-label="Camera">
+    <div class="hud-title"><nav class="jy-switch frost glint" aria-label="Switch between the portfolio and the 3D studio"><span class="jy-ind" aria-hidden="true"></span><a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Portfolio</span></a><a href="./" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 21 7.5v9L12 21.5 3 16.5v-9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 7.5 12 12.5l9-5M12 12.5v9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Studio</span></a></nav> <a class="hud-privacy" href="../privacy/">Privacy</a></div>
+    <nav class="hud-views frost glint" aria-label="Camera">
       <span id="view-ind" aria-hidden="true"></span>
       <button data-view="room" aria-pressed="true">Room</button>
       <button data-view="desk" aria-pressed="false">Desk</button>
       <button data-view="monitor" aria-pressed="false">Monitor</button>
       <button data-view="cintiq" aria-pressed="false">Pen display</button>
     </nav>
-    <div class="hud-render" aria-label="Rendering">
+    <div class="hud-render frost glint" aria-label="Rendering">
       <button id="btn-photo" class="hud-cta" title="Freeze the camera and path trace the frame">Path trace</button>
       <button id="btn-mood" aria-pressed="false">Golden hour</button>
       <button id="btn-quality">Quality</button>
@@ -36,6 +38,10 @@
     <div class="hud-hint">Click a screen to move in &middot; double-click desktop icons &middot; click the pen display to skip clips &middot; Esc steps back</div>
   </div>
 
+  <div class="jy-notice frost" data-notice hidden role="status">
+    <p>No cookies, no tracking, no forms. Nothing you do here is collected. <a href="../privacy/">Privacy &amp; disclaimers</a></p>
+    <button type="button">OK</button>
+  </div>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

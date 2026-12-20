@@ -87,7 +87,7 @@
 .xv-static .xv-copy { position: static; opacity: 1; transform: none; order: -1; }
 
 /* ===== fly-through ===== */
-.fly { position: relative; height: 900vh; background: #04050a; isolation: isolate; }
+.fly { position: relative; height: 820vh; background: #04050a; isolation: isolate; }
 .fly-pin { position: sticky; top: 0; height: 100vh; overflow: hidden;
   background: radial-gradient(50% 45% at 50% 50%, rgba(29, 79, 143, .28), transparent 75%), radial-gradient(80% 70% at 50% 50%, #070b16, #020307); }
 .fly-stars { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

@@ -1,7 +1,9 @@
 // Tiny local preview server (no dependencies).  Run:  node server.js   then open http://localhost:5173
 // Supports HTTP range requests so the videos can seek and loop.
-const http = require('http'), fs = require('fs'), path = require('path');
-const ROOT = __dirname, PORT = process.env.PORT || 5173;
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+const ROOT = path.dirname(new URL(import.meta.url).pathname), PORT = process.env.PORT || 5173;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.json': 'application/json' };
 

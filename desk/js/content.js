@@ -65,9 +65,8 @@ export const academicPapers = {
 };
 
 // ---------------------------------------------------------------------------
-//  CV (from "Jerry_Yu_CV.docx"). Phone number, personal email and the
-//  reference's contact details are left out on purpose because this page is
-//  public - add them back to `contact` / `sections` if you want them.
+//  CV. This page is public, so it carries no email, phone or third-party names:
+//  LinkedIn is the contact route. Keep it that way (tests/privacy.test.js checks).
 //  Set pdf to e.g. '../media/cv.pdf' to enable a Download button.
 //  Section fields: para (paragraph), items (dated entries), lines ([label, text]), bullets.
 // ---------------------------------------------------------------------------
@@ -75,7 +74,7 @@ export const resume = {
   pdf: '',
   name: 'Jerry Yu',
   title: 'Curriculum Vitae',
-  contact: ['Santa Cruz, CA', 'jyu282@ucsc.edu', 'linkedin.com/in/jerry-yu-b00b67341'],
+  contact: ['Santa Cruz, CA', 'linkedin.com/in/jerry-yu-b00b67341'],
   summary: '',
   sections: [
     {
@@ -100,7 +99,7 @@ export const resume = {
     },
     {
       heading: 'Academic Projects',
-      para: 'Yu, J. (2026). I Know Everything About You: The Implications of Intelligent Mass Surveillance Explained. Literature review, WRIT 2: Rhetoric & Inquiry (Instructor: Sarah Michals), University of California, Santa Cruz.',
+      para: 'Yu, J. (2026). I Know Everything About You: The Implications of Intelligent Mass Surveillance Explained. Literature review, WRIT 2: Rhetoric & Inquiry, University of California, Santa Cruz.',
       bullets: ['Synthesized 8 sources, including a 2026 UN Special Rapporteur report and peer-reviewed studies, on AI-augmented surveillance, data collection ethics, and chilling effects on freedom of assembly'],
     },
     {

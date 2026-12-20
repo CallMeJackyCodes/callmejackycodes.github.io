@@ -38,3 +38,7 @@ node_modules/
 
 # --- held back from the public site ---
 media/papers/
+
+# --- test output ---
+test-results/
+playwright-report/

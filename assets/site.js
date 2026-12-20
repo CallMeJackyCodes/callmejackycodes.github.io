@@ -399,7 +399,7 @@
         const p = clamp(-r.top / Math.max(1, r.height - vh));
         const seg = (a, b) => clamp((p - a) / (b - a));
         const ease = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-        const z1 = ease(seg(.04, .8)), Z0 = innerWidth < 760 ? 2.6 : 3.4;   // zoom: detail -> whole painting
+        const z1 = ease(seg(.04, .8)), Z0 = innerWidth < 760 ? 2.0 : 3.4;   // zoom: detail -> whole painting
         const c = ease(seg(.1, .34)), f = ease(seg(.4, .64)), t = ease(seg(.9, .99));   // the title lands late, after the painting has fully opened up
         const w = c < 1 ? c : f, wo = (c > 0 && c < 1) || (f > 0 && f < 1) ? 1 : 0;
         set(cine, '--z', (Z0 - (Z0 - 1) * z1).toFixed(4)); set(cine, '--z1', z1.toFixed(4));

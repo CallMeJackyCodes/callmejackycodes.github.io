@@ -1,6 +1,7 @@
 # Studio credits and licences
 
-Everything not listed here (the room, desk, PC, keyboard, lamp, books, zebra haworthia, acrylic blocks, textures in `tex/`)
+Everything not listed here (the room, desk, PC, keyboard, lamp, books, zebra haworthia, acrylic blocks, the phone, the
+headset, the card binder and its original trading-card designs, papers and notes, textures in `tex/`)
 is modelled or generated for this site. The PBR textures in `tex/` are procedural and tileable, made by `tools/make-textures.py` (python3 + numpy + Pillow).
 
 | Asset | Where | Author / source | Licence |
