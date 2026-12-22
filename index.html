@@ -171,13 +171,14 @@
       </div>
     </section>
 
-    <!-- EXPLODED VIEW: one shot splits into nine tiles that flip to nine subscenes, then lock back together.
-         exploded.js builds the tiles and paints them from two videos: the master shot and a 3x3 mosaic of subscenes. -->
-    <section class="xv" id="breakdown" data-xv aria-label="Exploded view: one shot from ELE IMPACT breaks into nine subscenes and reassembles">
+    <!-- BREAKDOWN: one long shot splits into a clean 3x3 grid, every tile spins through its subscene and back,
+         the shot resumes where it paused, then cuts to the title card. exploded.js builds the tiles and paints them
+         from two videos: the master reel and a 3x3 mosaic of subscenes. -->
+    <section class="xv" id="breakdown" data-xv aria-label="Breakdown: one shot from ELE IMPACT splits into nine subscenes, comes back together and cuts to the title, ELE IMPACT, coming soon">
       <div class="xv-pin">
         <div class="xv-grid-bg" aria-hidden="true"></div>
         <div class="xv-hud" aria-hidden="true">
-          <span class="xv-fig">FIG. 01 &mdash; EXPLODED VIEW</span>
+          <span class="xv-fig">FIG. 01 &mdash; BREAKDOWN</span>
           <span class="xv-state" data-xv-state>ASSEMBLED</span>
           <span class="xv-meter"><i data-xv-meter></i></span>
         </div>
@@ -185,6 +186,13 @@
           <div class="xv-frame" data-xv-frame>
             <img class="xv-poster" src="media/exploded/subscenes.jpg" width="1920" height="1080" alt="Nine subscenes from the ELE IMPACT rough cut in a three by three grid" loading="lazy">
             <span class="xv-seams" aria-hidden="true"></span>
+            <div class="xv-title" data-xv-title aria-hidden="true">
+              <p class="xv-title-meta"><span>FINAL CUT</span><span>&middot;</span><span>2028</span></p>
+              <p class="xv-title-name">ELE IMPACT</p>
+              <i class="xv-title-rule"></i>
+              <p class="xv-title-soon">Coming soon</p>
+            </div>
+            <span class="xv-flash" aria-hidden="true"></span>
           </div>
         </div>
         <div class="xv-copy xv-copy-a">
@@ -196,8 +204,8 @@
           <p class="xv-kicker">Reassembled</p>
           <h2 class="xv-h">Back to <span>one.</span></h2>
         </div>
-        <video class="xv-src" data-xv-master muted loop playsinline preload="metadata" poster="media/previews/titan-and-ships.jpg" src="media/previews/titan-and-ships.mp4" aria-hidden="true" tabindex="-1"></video>
-        <video class="xv-src" data-xv-sub muted loop playsinline preload="metadata" poster="media/exploded/subscenes.jpg" src="media/exploded/subscenes.mp4" aria-hidden="true" tabindex="-1"></video>
+        <video class="xv-src" data-xv-master muted loop playsinline preload="none" poster="media/exploded/master-reel.jpg" src="media/exploded/master-reel.mp4" aria-hidden="true" tabindex="-1"></video>
+        <video class="xv-src" data-xv-sub muted loop playsinline preload="none" poster="media/exploded/subscenes.jpg" src="media/exploded/subscenes.mp4" aria-hidden="true" tabindex="-1"></video>
       </div>
     </section>
 

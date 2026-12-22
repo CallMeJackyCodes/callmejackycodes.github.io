@@ -87,6 +87,7 @@ export function buildCintiq(scene, bodyMat) {
   const screen = part(new THREE.PlaneGeometry(CINTIQ.w, CINTIQ.h), mat, 0, 0, 0.0018);
   screen.castShadow = false;
   const glow = new THREE.PointLight(0xdfe6ff, 0.35, 1.6, 2); glow.position.set(0, 0, 0.3); group.add(glow);
+  glow.userData.ptSkip = true;                                                  // path tracing: the lit panel itself does this
 
   // stylus
   const pen = new THREE.Group();

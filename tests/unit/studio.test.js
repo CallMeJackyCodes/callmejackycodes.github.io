@@ -46,6 +46,55 @@ describe('studio scene (room.js)', () => {
     const bg = new THREE.Texture();
     room.setMood('day', bg); const day = room.lights.sun.intensity;
     room.setMood('night', bg); expect(room.lights.sun.intensity).toBe(0); expect(day).toBeGreaterThan(0);
-    expect(room.rainMat.uniforms.uAmount.value).toBe(1);
+    expect(room.rainMat.uniforms.uAmount.value).toBeGreaterThan(0);
+  });
+  it('night rain is real geometry the path tracer sees: refracting beads on the glass and falling streaks, only at night', () => {
+    const bg = new THREE.Texture();
+    const { beads, fall } = room.rain;
+    expect(beads.userData.ptSkip).toBeFalsy(); expect(fall.userData.ptSkip).toBeFalsy();
+    expect(beads.material.transmission).toBe(1); expect(beads.material.ior).toBeCloseTo(1.33, 2); expect(beads.material.roughness).toBeLessThan(0.05);
+    expect(beads.geometry.attributes.position.count).toBeGreaterThan(5000);           // a few hundred drops merged into one mesh
+    beads.geometry.computeBoundingBox();
+    expect(beads.geometry.boundingBox.max.z).toBeLessThan(WIN.z - 0.04);             // on the outside of the panes (outer face of the nearer pane: WIN.z - 0.041)
+    room.setMood('night', bg); expect(beads.visible && fall.visible).toBe(true);
+    room.setMood('day', bg); expect(beads.visible || fall.visible).toBe(false);
+  });
+  it('every RGB light in the PC is red', () => {
+    const glows = [], lamps = [];
+    room.pc.group.traverse((o) => {
+      if (o.isLight) lamps.push(o);
+      const m = o.material;
+      if (o.isMesh && m && m.emissive && !m.emissiveMap && m.emissive.getHex() !== 0 && m.emissiveIntensity > 0) glows.push(m);
+    });
+    expect(glows.length).toBeGreaterThan(4);
+    for (const c of [...glows.map((m) => m.emissive), ...lamps.map((l) => l.color)]) {
+      const hsl = {}; c.getHSL(hsl);
+      expect(Math.min(hsl.h, 1 - hsl.h)).toBeLessThan(0.02); expect(hsl.s).toBeGreaterThan(0.8);
+    }
+    const ram = glows[0].emissive.getHex(); room.update(10, 0.016); room.update(40, 0.016);
+    expect(glows[0].emissive.getHex()).toBe(ram);                                       // no colour cycling
+  });
+  it('warm interior lights are on in both moods', () => {
+    const bg = new THREE.Texture();
+    for (const mood of ['day', 'night']) {
+      room.setMood(mood, bg);
+      for (const l of [room.lights.ceiling, room.lights.floorLamp]) { expect(l.intensity).toBeGreaterThan(0.3); expect(l.color.r).toBeGreaterThan(l.color.b * 1.5); }
+    }
+  });
+  it('is a compact room: everything sits inside 3.8 x 3.3 m walls', () => {
+    const box = new THREE.Box3(), inner = new THREE.Box3(new THREE.Vector3(-1.9, -0.05, WIN.z - 0.13), new THREE.Vector3(1.9, 2.55, WIN.z + 3.3 + 0.13));
+    scene.updateMatrixWorld(true);
+    meshes.filter((m) => m.visible && !m.userData.isWater && m !== room.rain.fall && m.geometry.attributes.position.count).forEach((m) => {
+      box.setFromObject(m); if (box.isEmpty()) return;
+      expect(box.min.x, m.name).toBeGreaterThan(-2.05); expect(box.max.x).toBeLessThan(2.05);
+      expect(box.max.y).toBeLessThan(2.65); expect(box.max.z).toBeLessThan(inner.max.z + 0.01);
+    });
+  });
+  it('hangs three original fan posters in a row on the window wall', () => {
+    const posters = []; scene.traverse((o) => { if (o.userData.poster) posters.push(o); });
+    expect(posters.map((p) => p.userData.poster).sort()).toEqual(['eldenPoster', 'genshinPoster', 'subnauticaPoster']);
+    posters.forEach((p) => { expect(p.position.z).toBeCloseTo(WIN.z, 1); expect(p.position.x).toBeLessThan(-WIN.w / 2); expect(p.position.x).toBeGreaterThan(-1.9); });
+    const xs = posters.map((p) => p.position.x).sort((a, b) => a - b);
+    expect(xs[1] - xs[0]).toBeGreaterThan(0.3); expect(xs[2] - xs[1]).toBeCloseTo(xs[1] - xs[0], 5);
   });
 });

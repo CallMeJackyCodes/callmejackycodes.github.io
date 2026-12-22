@@ -14,6 +14,8 @@ describe('size budgets', () => {
   it('preview clips stay under 2 MB each', () => {
     for (const f of ['ambush', 'dash', 'drone-swarm', 'duel', 'landing', 'laser-deflect', 'titan-and-ships']) expect(kb(`media/previews/${f}.mp4`)).toBeLessThan(2048);
     expect(kb('media/exploded/subscenes.mp4')).toBeLessThan(4096);
+    expect(kb('media/exploded/master-reel.mp4')).toBeLessThan(6 * 1024);
+    expect(kb('media/exploded/master-reel.jpg')).toBeLessThan(150);
   });
   it('studio models and textures stay within budget', () => {
     for (const f of ['DiffuseTransmissionPlant', 'GlassVaseFlowers', 'BoomBox', 'SheenChair', 'WaterBottle']) expect(kb(`desk/models/${f}.glb`)).toBeLessThan(6 * 1024);

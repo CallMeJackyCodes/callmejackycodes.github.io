@@ -5,6 +5,7 @@ import * as THREE from '../vendor/three.module.js';
 import { RoundedBoxGeometry, GLTFLoader, mergeGeometries } from '../vendor/addons.js';
 import { worldVert, glassScreenFrag, rainDropsFrag } from './studio-shaders.js';
 import { notebookPage, ucscPoster, steamSprite, speckle, gpuLabel, detail } from './art.js';
+import { subnauticaPoster, genshinPoster, eldenPoster } from './posters.js';
 
 export const SCREEN = { w: 0.86, h: 0.86 * 720 / 1680, x: 0, y: 1.15, z: -0.5 };   // 21:9 ultrawide on a short stand, clear of the pen display
 export const WIN = { w: 1.5, y0: 1.05, y1: 2.2, z: -0.8 };
@@ -95,9 +96,11 @@ export function buildRoom(scene, renderer, manager) {
   };
   M.floor.normalScale = new THREE.Vector2(0.8, 0.8);
   M.wall.normalScale = new THREE.Vector2(0.45, 0.45);
+  // the PC's side glass mirrors the bright room at a glancing angle and would hide the red build inside: tone its reflection down
+  M.smokedGlass.envMapIntensity = 0.35; M.smokedGlass.userData.envSet = true;
 
   // ---- shell: walls, floor, ceiling, trim -----------------------------------------------------------------
-  const WZ = WIN.z, WH = WIN.y1 - WIN.y0, WCY = (WIN.y0 + WIN.y1) / 2, RW = 4.4, RD = 4.2, RH = 2.6, ZB = WZ + RD;
+  const WZ = WIN.z, WH = WIN.y1 - WIN.y0, WCY = (WIN.y0 + WIN.y1) / 2, RW = 3.8, RD = 3.3, RH = 2.5, ZB = WZ + RD;   // a compact study: 3.8 x 3.3 m, 2.5 m ceiling
   const wallBox = (w, h, d, x, y, z) => mesh(new THREE.BoxGeometry(w, h, d), M.wall, x, y, z);
   wallBox(RW, WIN.y0, 0.12, 0, WIN.y0 / 2, WZ - 0.06);
   wallBox(RW, RH - WIN.y1, 0.12, 0, (RH + WIN.y1) / 2, WZ - 0.06);
@@ -115,7 +118,7 @@ export function buildRoom(scene, renderer, manager) {
   // power outlet + light switch: the small things that make a room read as real
   const plate = (x, y, z, ry, two) => { const g = group(x, y, z, ry); rbox(0.07, 0.115, 0.008, 0.003, M.trim, 0, 0, 0, { parent: g });
     for (const dy of two ? [-0.025, 0.025] : [0]) rbox(0.034, 0.036, 0.004, 0.006, new THREE.MeshPhysicalMaterial({ color: 0xe9e4da, roughness: 0.35 }), 0, dy, 0.005, { parent: g }); };
-  plate(0.62, 0.3, WZ + 0.004, 0, true); plate(RW / 2 - 0.004, 1.15, 2.6, -Math.PI / 2, false);
+  plate(0.62, 0.3, WZ + 0.004, 0, true); plate(RW / 2 - 0.004, 1.15, 1.95, -Math.PI / 2, false);
 
   // ---- the view outside is scene.background: a 2048 px-per-face photographic cubemap of a campus park by day
   //      (Humus, desk/hdr/park), an HDR panorama of a golf course at night. See setMood().
@@ -141,6 +144,47 @@ export function buildRoom(scene, renderer, manager) {
     uniforms: { uTime: { value: 0 }, uAspect: { value: WIN.w / WH }, uAmount: { value: 0 }, uFlash: { value: 0 } } });
   const rainPlane = mesh(new THREE.PlaneGeometry(WIN.w - 0.1, WH - 0.1), rainMat, 0, WCY, WZ - 0.075, { cast: false, receive: false });
   rainPlane.userData.ptSkip = true;
+  // ...and real water for the night: beads of water on the outside of both panes (refracting, so the path tracer sees them
+  // too) plus thin falling rain streaks just beyond the glass, which the raster loop scrolls downward.
+  const rain = buildRain();
+  function buildRain() {
+    const r = (() => { let s = 977; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();
+    const drops = [], bead = new THREE.SphereGeometry(1, 10, 7);
+    const paneW = WIN.w / 2 - 0.06, paneH = WH - 0.1;
+    for (const s of [-1, 1]) {
+      const cx = s * (WIN.w / 4 - 0.005), face = WZ - 0.05 + s * 0.012 - 0.003;          // outside face of that pane
+      for (let i = 0; i < 210; i++) {
+        const big = r() < 0.18, rad = big ? 0.0032 + r() * 0.0028 : 0.0009 + r() * 0.0018;
+        const x = cx + (r() - 0.5) * (paneW - 0.02), y = WCY + (r() - 0.5) * (paneH - 0.02);
+        const g = bead.clone(); g.scale(rad, rad * (big ? 1.35 + r() * 0.5 : 1.05), rad * 0.42);   // a flattened bead, the heavy ones sag
+        g.translate(x, y - (big ? rad * 0.2 : 0), face - rad * 0.45); drops.push(g);
+        if (big && r() < 0.45) {                                                              // a short wet trail above a runner
+          const len = 0.02 + r() * 0.06, tr = new THREE.CapsuleGeometry(rad * 0.28, len, 3, 6); tr.scale(1, 1, 0.4);
+          tr.translate(x + (r() - 0.5) * 0.002, y + len / 2 + rad, face - rad * 0.12); drops.push(tr);
+        }
+      }
+    }
+    const water = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.02, transmission: 1, ior: 1.33, thickness: 0.002,
+      specularIntensity: 1, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.6 });
+    const beads = mesh(mergeGeometries(drops), water, 0, 0, 0, { cast: false, receive: false });
+    beads.userData.isWater = true;
+    // falling rain: thin slanted streaks in a slab of air 0.12-0.9 m outside the window. Built twice, one window-height apart,
+    // so scrolling the mesh down by up to that height and wrapping is seamless.
+    const streaks = [], SH = 1.6, lean = 0.08;
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 260; i++) {
+      const len = 0.07 + r() * 0.12, w = 0.0007 + r() * 0.0007;
+      const g = new THREE.BoxGeometry(w, len, w); g.rotateZ(lean);
+      g.translate((r() - 0.5) * (WIN.w + 0.9), 0.85 + r() * SH + k * SH, WZ - 0.2 - r() * 0.8);
+      streaks.push(g);
+    }
+    const streakMat = new THREE.MeshStandardMaterial({ color: 0xbfd0e6, roughness: 0.15, metalness: 0, emissive: 0x2a3547, emissiveIntensity: 0.6,
+      transparent: true, opacity: 0.32, depthWrite: false });
+    const fall = mesh(mergeGeometries(streaks), streakMat, 0, 0, 0, { cast: false, receive: false });
+    beads.visible = fall.visible = false;
+    let on = false;
+    pulses.push((t) => { if (!on) return; const d = (t * 5.5) % SH; fall.position.set(Math.sin(lean) * d, -d, 0); });
+    return { beads, fall, streakMat, set(v) { on = v; beads.visible = fall.visible = v; } };
+  }
 
   // scanned glTF props (CC0 Khronos sample assets)
   const props = {};
@@ -209,7 +253,7 @@ export function buildRoom(scene, renderer, manager) {
     uniforms: { uCube: { value: null }, uCam: { value: new THREE.Vector3() }, uFlash: { value: 0 }, uStrength: { value: 1 } },
   });
   const screen = mesh(new THREE.PlaneGeometry(SCREEN.w, SCREEN.h), screenMat, SCREEN.x, SCREEN.y, SCREEN.z, { cast: false, receive: false });
-  const monitorLight = new THREE.RectAreaLight(0x9ab4ff, 2.2, SCREEN.w, SCREEN.h);
+  const monitorLight = new THREE.RectAreaLight(0xb4c4ff, 1.7, SCREEN.w, SCREEN.h);   // the screen's glow (kept modest: the room's light is warm)
   monitorLight.position.set(SCREEN.x, SCREEN.y, SCREEN.z + 0.01); monitorLight.lookAt(SCREEN.x, SCREEN.y, 2); scene.add(monitorLight);
 
   // ---- mechanical keyboard (75%): aluminium case, individual sculpted keycaps -------------------------------------------
@@ -350,7 +394,8 @@ export function buildRoom(scene, renderer, manager) {
     wires([[MBF - 0.008, 0.33, 0.026], [MBF - 0.008, 0.33, 0.04], [MBF + 0.01, 0.33, 0.052], [W / 2 - 0.008, 0.33, 0.056]], 6, 0.0085, 0.0028, [0, 1, 0], sleeve(6));
 
     // RAM: four DIMMs with diffused RGB light bars (facing the glass)
-    const ramLED = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xff2b5e, emissiveIntensity: 3, roughness: 0.3 });
+    const RED = 0xff1a1a;                                                         // every RGB element in the build is one deep, clean red
+    const ramLED = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: RED, emissiveIntensity: 3, roughness: 0.3 });
     for (let i = 0; i < 4; i++) {
       const z = -0.027 + i * 0.0095;
       rbox(0.04, 0.133, 0.007, 0.002, caseM, MBF - 0.02, 0.38, z, P);
@@ -363,9 +408,9 @@ export function buildRoom(scene, renderer, manager) {
     const pump = group(MBF - 0.02, PY, PZ, 0, g); pump.rotation.z = -Math.PI / 2;
     cyl(0.032, 0.034, 0.04, M.blackPlastic, 0, 0, 0, { parent: pump });
     cyl(0.035, 0.035, 0.006, M.silverAlu, 0, 0.012, 0, { parent: pump });
-    const ringMat = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0x39d0ff, emissiveIntensity: 4 });
+    const ringMat = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: RED, emissiveIntensity: 4 });
     mesh(new THREE.TorusGeometry(0.0305, 0.0018, 12, 64), ringMat, 0, -0.0205, 0, { parent: pump, rx: Math.PI / 2, cast: false });
-    cyl(0.027, 0.027, 0.002, new THREE.MeshStandardMaterial({ color: 0x050608, emissive: 0x0b2c45, emissiveIntensity: 2, roughness: 0.1 }), 0, -0.021, 0, { parent: pump, cast: false });
+    cyl(0.027, 0.027, 0.002, new THREE.MeshStandardMaterial({ color: 0x050405, emissive: 0x4a0606, emissiveIntensity: 2, roughness: 0.1 }), 0, -0.021, 0, { parent: pump, cast: false });
 
     // 280 mm radiator at the front: two 140 mm fans pulling through it, end tank on top with both barbed fittings
     const RZ = D / 2 - 0.031, RTOP = 0.42, ETY = RTOP + 0.017;
@@ -407,9 +452,9 @@ export function buildRoom(scene, renderer, manager) {
       for (let i = 0; i < 9; i++) { const b = mesh(bladeGeo, translucent, 0, 0, 0, { parent: rotor, cast: false }); b.rotation.set(0.5, 0, (i / 9) * Math.PI * 2); b.translateY(s * 0.1); }
       fans.push({ rotor, speed: 9 + Math.random() * 3 }); return led;
     };
-    const frontLED = 0xff3c7a;
+    const frontLED = RED;
     [RTOP - 0.21, RTOP - 0.07].forEach((y) => fan(0, y, RZ - 0.0265, Math.PI, 0.14, frontLED));   // LED side faces into the case
-    fan(0, 0.385, -D / 2 + 0.02, 0, 0.12, 0x39d0ff);                                              // rear exhaust
+    fan(0, 0.385, -D / 2 + 0.02, 0, 0.12, RED);                                              // rear exhaust
 
     // GPU: RTX 5090 Founders-Edition-like, 304 x 137 x 2 slots. In the x16 slot it lies flat: length front-to-back (z),
     // height out from the board toward the glass (x), thickness vertical (y), fans facing down, backplate up.
@@ -470,13 +515,14 @@ export function buildRoom(scene, renderer, manager) {
     rbox(W - 0.012, 0.09, D - 0.02, 0.004, caseM, 0, 0.063, 0, P);
     rbox(0.003, 0.05, 0.1, 0.002, mesh8, -W / 2 + 0.008, 0.07, 0.12, P);
     // RGB light inside the case (it's what lights the desk around it)
-    const caseLight = new THREE.PointLight(0xff4f86, 0.24, 1.0, 2); caseLight.position.set(-0.05, 0.22, 0.05); g.add(caseLight);   // kept low and soft so the black AIO tubes read black, not magenta
-    const caseLight2 = new THREE.PointLight(0x39d0ff, 0.25, 0.9, 2); caseLight2.position.set(0.0, 0.36, -0.15); g.add(caseLight2);
+    const caseLight = new THREE.PointLight(0xff2020, 0.24, 1.0, 2); caseLight.position.set(-0.05, 0.22, 0.05); g.add(caseLight);   // kept low and soft so the black AIO tubes still read black
+    const caseLight2 = new THREE.PointLight(0xff2020, 0.22, 0.9, 2); caseLight2.position.set(0.0, 0.36, -0.15); g.add(caseLight2);
+    caseLight.userData.ptSkip = caseLight2.userData.ptSkip = true;                  // the path tracer lights the case from the LEDs themselves
     const glows = [ramLED, ringMat];
     pulses.push((t, dt) => {
       fans.forEach((f) => { f.rotor.rotation.z += f.speed * dt; });
       const k = 0.75 + 0.25 * Math.sin(t * 1.4);
-      ramLED.emissive.setHSL((t * 0.04) % 1, 0.9, 0.55); caseLight.intensity = 0.17 * k + 0.07;
+      caseLight.intensity = 0.17 * k + 0.07;                                      // a slow breathe, no colour cycling
       ringMat.emissiveIntensity = 3 + Math.sin(t * 2.2) * 0.8;
     });
     return { group: g, glows };
@@ -518,7 +564,7 @@ export function buildRoom(scene, renderer, manager) {
         }
       }
     };
-    bookcase(0.05); bookcase(0.9);
+    bookcase(0.2); bookcase(1.06);
     const bookMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.7, normalMap: tex('weave_normal', { rx: 6, ry: 6 }), normalScale: new THREE.Vector2(0.3, 0.3), sheen: 0.4, sheenRoughness: 0.7, sheenColor: new THREE.Color(0x888888) });
     mesh(mergeGeometries(bookGeos), bookMat, 0, 0, 0);
   }
@@ -529,12 +575,12 @@ export function buildRoom(scene, renderer, manager) {
   }
 
   // ---- wall shelves above the right of the desk: speaker, art blocks, books ------------------------------------------------------------------
-  for (const [x, y, w] of [[1.5, 1.42, 0.85], [1.72, 1.9, 0.7]]) {
+  for (const [x, y, w] of [[1.3, 1.42, 0.8], [1.4, 1.9, 0.66]]) {
     rbox(w, 0.028, 0.2, 0.004, M.oakDark, x, y, WZ + 0.1);
     for (const s of [-1, 1]) rbox(0.02, 0.12, 0.17, 0.003, M.steel, x + s * (w / 2 - 0.08), y - 0.074, WZ + 0.085);
   }
   [0x9c3b2e, 0x2f5d62, 0xd1b06b, 0x4b3f72, 0x6a8f4e].forEach((c, i) => rbox(0.03 + (i % 2) * 0.012, 0.19 + (i % 3) * 0.025, 0.14, 0.0025,
-    new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.7, sheen: 0.3 }), 1.16 + i * 0.05, 1.434 + 0.095 + (i % 3) * 0.0125, WZ + 0.1, { rz: i === 4 ? -0.22 : 0 }));
+    new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.7, sheen: 0.3 }), 0.96 + i * 0.05, 1.434 + 0.095 + (i % 3) * 0.0125, WZ + 0.1, { rz: i === 4 ? -0.22 : 0 }));
 
   // acrylic art blocks: my own frames printed inside 8 mm of clear acrylic (you can see the thickness and the edge glow)
   const acrylicBlock = (img, w, h, x, y, z, ry) => {
@@ -544,9 +590,9 @@ export function buildRoom(scene, renderer, manager) {
     mesh(new THREE.PlaneGeometry(w - 0.006, h - 0.006), new THREE.MeshPhysicalMaterial({ map: art, roughness: 0.5 }), 0, h / 2 + 0.01, -0.0055, { parent: g, cast: false });
     rbox(w + 0.01, 0.01, 0.03, 0.004, M.matteBlack, 0, 0.005, 0, { parent: g });
   };
-  acrylicBlock('../media/previews/titan-and-ships.jpg', 0.16, 0.09, 1.38, 1.434, WZ + 0.12, 0.12);
-  acrylicBlock('../media/previews/duel.jpg', 0.12, 0.068, 1.6, 1.914, WZ + 0.12, -0.1);
-  acrylicBlock('../media/art/exoplanet-exploration-2023.jpg', 0.08, 0.108, 1.85, 1.914, WZ + 0.11, -0.25);
+  acrylicBlock('../media/previews/titan-and-ships.jpg', 0.16, 0.09, 1.3, 1.434, WZ + 0.12, 0.12);
+  acrylicBlock('../media/previews/duel.jpg', 0.12, 0.068, 1.3, 1.914, WZ + 0.12, -0.1);
+  acrylicBlock('../media/art/exoplanet-exploration-2023.jpg', 0.08, 0.108, 1.55, 1.914, WZ + 0.11, -0.25);
 
   // ---- framed prints behind real glazing -----------------------------------------------------------------------------------------
   const frameM = new THREE.MeshPhysicalMaterial({ color: 0x161412, roughness: 0.4, clearcoat: 0.5, normalMap: tex('walnut_normal', { rx: 0.4, ry: 2 }), normalScale: new THREE.Vector2(0.4, 0.4) });
@@ -561,17 +607,24 @@ export function buildRoom(scene, renderer, manager) {
     mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshPhysicalMaterial({ map, roughness: 0.85, clearcoat: 1, clearcoatRoughness: 0.03 }), 0, 0, 0.006, { parent: g, cast: false });
     return g;
   };
-  framed(canvasTex(ucscPoster('slug')), 0.4, 0.6, -1.12, 1.78, WZ + 0.002);
-  framed(canvasTex(ucscPoster('redwood')), 0.4, 0.6, -1.68, 1.86, WZ + 0.002);
-  framed(tex('../media/art/rocket-district-2024.jpg', { srgb: true }), 0.3, 0.15, 1.58, 2.08, WZ + 0.1, 0, 0.015);
+  // three original fan posters in a row on the window wall, left of the window (posters.js; not official art)
+  const GP = { w: 0.25, h: 0.375, mat: 0.016, y: 1.66 }, gpOuter = GP.w + GP.mat * 2 + 0.044;
+  [eldenPoster, genshinPoster, subnauticaPoster].forEach((draw, i) => {
+    const x = -WIN.w / 2 - 0.05 - gpOuter / 2 - (2 - i) * (gpOuter + 0.03);
+    framed(canvasTex(draw()), GP.w, GP.h, x, GP.y, WZ + 0.002, 0, GP.mat).userData.poster = draw.name;
+  });
+  framed(tex('../media/art/rocket-district-2024.jpg', { srgb: true }), 0.3, 0.15, 1.4, 2.12, WZ + 0.1, 0, 0.015);
   framed(tex('../media/poster.jpg', { srgb: true }), 0.64, 0.36, RW / 2 - 0.002, 1.55, -0.1, -Math.PI / 2, 0.05);
-  framed(tex('../media/art/wish-upon-a-star-2024.jpg', { srgb: true }), 0.8, 0.4, RW / 2 - 0.002, 1.55, 1.1, -Math.PI / 2, 0.05);
+  framed(tex('../media/art/wish-upon-a-star-2024.jpg', { srgb: true }), 0.8, 0.4, RW / 2 - 0.002, 1.55, 0.9, -Math.PI / 2, 0.05);
+  // the two UC Santa Cruz prints moved to the right-hand wall, towards the back
+  framed(canvasTex(ucscPoster('slug')), 0.32, 0.48, RW / 2 - 0.002, 1.62, 1.72, -Math.PI / 2);
+  framed(canvasTex(ucscPoster('redwood')), 0.32, 0.48, RW / 2 - 0.002, 1.62, 2.2, -Math.PI / 2);
   // felt pennant pinned to the left wall
-  const pen = mesh(new THREE.PlaneGeometry(0.75, 0.29, 24, 4), new THREE.MeshPhysicalMaterial({ map: canvasTex(ucscPoster('pennant')), transparent: true, alphaTest: 0.5, roughness: 1, sheen: 1, sheenColor: new THREE.Color(0x335577), side: THREE.DoubleSide }), -RW / 2 + 0.006, 2.22, 0.5, { ry: Math.PI / 2, cast: false });
+  const pen = mesh(new THREE.PlaneGeometry(0.75, 0.29, 24, 4), new THREE.MeshPhysicalMaterial({ map: canvasTex(ucscPoster('pennant')), transparent: true, alphaTest: 0.5, roughness: 1, sheen: 1, sheenColor: new THREE.Color(0x335577), side: THREE.DoubleSide }), -RW / 2 + 0.006, 2.16, 0.62, { ry: Math.PI / 2, cast: false });
   { const p = pen.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 9) * 0.004 + (p.getX(i) + 0.37) * 0.01); pen.geometry.computeVertexNormals(); }
 
   // ---- rug -------------------------------------------------------------------------------------------------------------------------
-  rbox(1.6, 0.012, 1.0, 0.004, M.rug, -0.25, 0.006, 0.6, { ry: 0.12, cast: false });
+  rbox(1.5, 0.012, 0.95, 0.004, M.rug, -0.3, 0.006, 0.72, { ry: 0.1, cast: false });
 
   // ---- Himalayan salt lamp on the sill: the glow comes from inside the rock ---------------------------------------------------------------------
   const saltGeo = new THREE.IcosahedronGeometry(0.06, 4), sp = saltGeo.attributes.position;
@@ -697,9 +750,9 @@ export function buildRoom(scene, renderer, manager) {
 
 
   // ---- scanned props: houseplant in the corner, speaker, chair, water bottle ----------------------------------------------------
-  loadProp('DiffuseTransmissionPlant', (o) => { o.scale.setScalar(1.45); o.position.set(-1.78, 0, -0.42); o.rotation.y = 0.8; scene.add(o); });
-  loadProp('BoomBox', (o) => { o.scale.setScalar(5.5); o.position.set(1.86, 1.434 + 0.06, WZ + 0.11); o.rotation.y = -0.25; scene.add(o); });
-  loadProp('SheenChair', (o) => { o.scale.setScalar(0.95); o.position.set(-1.3, 0, 1.25); o.rotation.y = 1.05 + Math.PI; scene.add(o); });
+  loadProp('DiffuseTransmissionPlant', (o) => { o.scale.setScalar(1.45); o.position.set(-1.56, 0, -0.5); o.rotation.y = 0.8; scene.add(o); });
+  loadProp('BoomBox', (o) => { o.scale.setScalar(5.5); o.position.set(1.56, 1.434 + 0.06, WZ + 0.11); o.rotation.y = -0.25; scene.add(o); });
+  loadProp('SheenChair', (o) => { o.scale.setScalar(0.95); o.position.set(-1.28, 0, 1.92); o.rotation.y = 0.75 + Math.PI / 2; scene.add(o); });   // turned to face into the room
   loadProp('WaterBottle', (o) => { o.scale.setScalar(0.9); o.position.set(-0.32, DY + 0.1, -0.52); scene.add(o); });
 
   // ---- light ---------------------------------------------------------------------------------------------------------------------------
@@ -713,24 +766,46 @@ export function buildRoom(scene, renderer, manager) {
   sky.position.set(0, WCY, WZ - 0.02); sky.lookAt(0, WCY, 3); scene.add(sky);
   // night moonlight + a little bounce so blacks aren't dead
   const moon = new THREE.DirectionalLight(0x8ea6e0, 0); moon.position.set(-2, 4, -6); moon.target.position.set(0, 0.5, 1); scene.add(moon, moon.target);
-  const hemi = new THREE.HemisphereLight(0xffeedd, 0x3a2a1e, 0.15); scene.add(hemi);
+  const hemi = new THREE.HemisphereLight(0xffe2c4, 0x3a2a1e, 0.15); scene.add(hemi);
 
-  const lights = { sun, sky, moon, hemi, lamp, monitorLight, saltLight };
+  // warm interior light (~2700 K): an opal-glass flush mount on the ceiling and a linen-shaded floor lamp in the reading corner
+  const WARM = 0xffb46b;
+  const brass = new THREE.MeshPhysicalMaterial({ color: 0xc9a46a, metalness: 1, roughness: 0.32 });
+  const opalMat = new THREE.MeshStandardMaterial({ color: 0xfff4e6, emissive: 0xffc58a, emissiveIntensity: 2.2, roughness: 0.6 });
+  const CL = [0.05, RH, 0.75];
+  cyl(0.17, 0.17, 0.018, brass, CL[0], RH - 0.009, CL[2], { cast: false });
+  { const dome = mesh(new THREE.SphereGeometry(0.16, 40, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), opalMat, CL[0], RH - 0.018, CL[2], { cast: false, receive: false }); dome.scale.y = 0.42; }
+  const ceiling = new THREE.PointLight(WARM, 3.2, 0, 2); ceiling.position.set(CL[0], RH - 0.12, CL[2]); scene.add(ceiling);
+  // floor lamp: weighted brass base, slim stem, drum shade glowing from inside
+  const FL = [-1.62, 0, 2.22];
+  cyl(0.13, 0.14, 0.022, brass, FL[0], 0.011, FL[2]);
+  cyl(0.009, 0.009, 1.42, brass, FL[0], 0.73, FL[2]);
+  const shadeMat = new THREE.MeshPhysicalMaterial({ color: 0xf3e6cf, roughness: 0.95, emissive: 0xffb36a, emissiveIntensity: 1.1, side: THREE.DoubleSide,
+    sheen: 0.6, sheenColor: new THREE.Color(0xfff1dc), normalMap: tex('weave_normal', { rx: 10, ry: 3 }), normalScale: new THREE.Vector2(0.5, 0.5) });
+  cyl(0.19, 0.22, 0.3, shadeMat, FL[0], 1.5, FL[2], { open: true, cast: false });
+  const floorBulb = mesh(new THREE.SphereGeometry(0.035, 20, 12), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffc38a, emissiveIntensity: 6 }), FL[0], 1.46, FL[2], { cast: false, receive: false });
+  floorBulb.userData.bulb = true;
+  const floorLamp = new THREE.PointLight(WARM, 1.6, 0, 2); floorLamp.position.set(FL[0], 1.46, FL[2]); scene.add(floorLamp);
+
+  const lights = { sun, sky, moon, hemi, lamp, monitorLight, saltLight, ceiling, floorLamp };
 
   // ---- time of day ---------------------------------------------------------------------------------------------------------------------------
   const setMood = (mood, bg) => {
     const day = mood === 'day';
     scene.background = bg; scene.backgroundIntensity = day ? 1.8 : 1.2; scene.backgroundBlurriness = 0;
     sun.visible = day; sun.intensity = day ? 7 : 0;
-    sky.color.set(day ? 0xffd9b0 : 0x4a5a80); sky.intensity = day ? 4 : 0.6;
+    sky.color.set(day ? 0xffd9b0 : 0x4a5a80); sky.intensity = day ? 4 : 0.4;     // the cold night fill through the glass stays faint
     moon.intensity = day ? 0 : 0.4; hemi.intensity = day ? 0.12 : 0.05;
     lamp.intensity = day ? 2.6 : 6; bulbMat.emissiveIntensity = day ? 4 : 7;
     salt.level = day ? 0.4 : 1;
-    rainMat.uniforms.uAmount.value = day ? 0 : 1;
+    ceiling.intensity = day ? 1.4 : 3.2; opalMat.emissiveIntensity = day ? 1.4 : 2.4;
+    floorLamp.intensity = day ? 0.7 : 1.6; shadeMat.emissiveIntensity = day ? 0.6 : 1.1;
+    rainMat.uniforms.uAmount.value = day ? 0 : 0.7;
+    rain.set(!day);
   };
 
   return {
-    screen, screenMat, rainMat, lights, soft: steam, props, pc, setMood, sunBase: new THREE.Vector3(1.05, 1.5, -2.8),
+    screen, screenMat, rainMat, rain, lights, soft: steam, props, pc, setMood, sunBase: new THREE.Vector3(1.05, 1.5, -2.8),
     update: (t, dt) => pulses.forEach((f) => f(t, dt)),
   };
 }

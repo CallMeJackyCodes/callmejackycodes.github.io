@@ -7,7 +7,7 @@ import { buildRoom, SCREEN } from './room.js';
 import { buildCintiq, CINTIQ } from './cintiq.js';
 import { buildClutter } from './clutter.js';
 import { createDesktop, SCREEN_PX } from './os.js';
-import { createRainAudio } from './audio.js';
+import { createAmbientAudio } from './audio.js';
 import { lensShader } from './studio-shaders.js';
 
 const params = new URLSearchParams(location.search);
@@ -105,7 +105,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const cNormal = V(0, Math.sin(CINTIQ.tilt), Math.cos(CINTIQ.tilt));
 const cCenter = V(CINTIQ.x, CINTIQ.y, CINTIQ.z);
 const poses = {
-  room: { pos: V(1.55, 1.62, 2.45), look: V(-0.6, 1.1, -0.2), amp: 0.035, focus: 3.1 },
+  room: { pos: V(1.2, 1.55, 1.85), look: V(-0.62, 1.1, -0.3), amp: 0.035, focus: 2.5 },   // inside the compact room, near its back-right corner
   desk: { pos: V(), look: V(0, 1.12, -0.3), amp: 0.05, focus: 1.6 },
   monitor: { pos: V(), look: V(SCREEN.x, SCREEN.y - 0.004, SCREEN.z), amp: 0.015, focus: 0.7 },
   cintiq: { pos: V(), look: cCenter.clone(), amp: 0.015, focus: 0.5 },
@@ -141,7 +141,7 @@ function resize() {
   const fit = (sw, sh, fh, fw) => Math.max(sh / fh / (2 * tan), sw / fw / (2 * tan * camera.aspect));
   poses.monitor.pos.set(SCREEN.x, SCREEN.y + 0.012, SCREEN.z + fit(SCREEN.w, SCREEN.h, 0.76, 0.94));
   poses.cintiq.pos.copy(cCenter).addScaledVector(cNormal, fit(CINTIQ.w + 0.1, CINTIQ.h + 0.09, 0.8, 0.94));
-  const d = Math.min(3.6, fit(1.95, 1.0, 0.92, 0.96));   // on tall phone screens the full-width fit would put the camera behind the back wall
+  const d = Math.min(2.6, fit(1.95, 1.0, 0.92, 0.96));   // on tall phone screens the full-width fit would put the camera behind the back wall
   poses.desk.pos.copy(poses.desk.look).add(V(0, 0.36, 0.93).normalize().multiplyScalar(d));
   buildComposer();
 }
@@ -153,7 +153,7 @@ addEventListener('pointermove', (e) => { mouse.cx = e.clientX; mouse.cy = e.clie
 const viewBtns = [...document.querySelectorAll('[data-view]')];
 const viewInd = $('#view-ind');
 function setMode(m) {
-  if (photo.active) photo.stop();
+  if (photo.active || photo.building) photo.stop();
   if (m === 'monitor' && mode !== 'monitor') desktopEl.boot(1600);
   mode = m; lastInput = performance.now();
   viewBtns.forEach((b) => { const on = b.dataset.view === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); if (on) moveIndicator(b); });
@@ -167,13 +167,13 @@ viewBtns.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.view
 addEventListener('resize', () => { const on = viewBtns.find((b) => b.classList.contains('on')); if (on) moveIndicator(on); });
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || document.querySelector('.start-menu.open')) return;
-  if (photo.active) { photo.stop(); return; }
+  if (photo.active || photo.building) { photo.stop(); return; }
   setMode(mode === 'monitor' || mode === 'cintiq' ? 'desk' : 'room');
 });
 addEventListener('pointerdown', (e) => {
   lastInput = performance.now();
   if (e.target.closest('#hud button, #hud a')) return;
-  if (photo.active) { photo.stop(); return; }
+  if (photo.active || photo.building) { photo.stop(); return; }
   if (e.target.closest('#screen')) { if (mode !== 'monitor') setMode('monitor'); return; }
   aim(e.clientX, e.clientY);
   const near = ray.intersectObjects(clutter.pickables, true)[0], far = ray.intersectObject(cintiq.screen)[0];
@@ -195,6 +195,7 @@ function applyMood() {
   moodBtn.textContent = mood === 'day' ? 'Golden hour' : 'Night rain';
   moodBtn.setAttribute('aria-pressed', String(mood === 'night'));
   document.body.dataset.mood = mood;
+  audio.setMood(mood);                                                // rain at night, birdsong at golden hour
   captureEnvironment();
 }
 moodBtn.addEventListener('click', () => { mood = mood === 'day' ? 'night' : 'day'; applyMood(); });
@@ -205,8 +206,9 @@ const setQ = (q) => { quality = q; qBtn.textContent = `Quality: ${qNames[q]}`; b
 qBtn.addEventListener('click', () => setQ(quality === 'ultra' ? 'high' : quality === 'high' ? 'balanced' : 'ultra'));
 qBtn.textContent = `Quality: ${qNames[quality]}`;
 
-// rain + thunder (night)
-const audio = createRainAudio();
+// ambience follows the mood: rain + thunder at night, birdsong at golden hour. The button only switches sound on and off.
+const audio = createAmbientAudio();
+audio.setMood(mood);
 const soundBtn = $('#btn-sound');
 soundBtn.addEventListener('click', () => { const on = audio.toggle(); soundBtn.textContent = on ? 'Sound: on' : 'Sound: off'; soundBtn.setAttribute('aria-pressed', String(on)); });
 
@@ -232,25 +234,39 @@ function captureEnvironment() {
 }
 
 // ---- path-traced photo mode (loaded on demand) -----------------------------------------------------------------------------------
+// The button toggles it; while it runs the button reads "Exit path trace" and a chip shows progress. Any click on the scene,
+// Esc, a camera-view change or a resize ends it and hands the frame back to the live renderer.
 const photoBtn = $('#btn-photo'), photoChip = $('#photo-chip');
+const ptOpts = { samples: +params.get('spp') || undefined, maxPixels: +params.get('ptpx') || undefined };
 const photo = {
-  active: false, mod: null,
+  active: false, building: false, mod: null, token: 0,
   async start() {
-    if (this.active) return;
-    photoBtn.disabled = true; photoChip.hidden = false; photoChip.textContent = 'Building the ray tracing scene…';
+    if (this.active || this.building) return;
+    const token = ++this.token;
+    this.building = true; photoBtn.disabled = true; photoChip.hidden = false; photoChip.textContent = 'Building the ray tracing scene…';
+    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30)));       // let the chip paint before the heavy, blocking scene build
     try {
+      if (token !== this.token) return;
       this.mod = this.mod || await import('./photo.js');
-      this.active = true; document.body.classList.add('photo'); photoBtn.textContent = 'Exit path trace';
-      await this.mod.startPathTracing({ renderer, scene, camera, room, env: ptSky[mood], mood, onProgress: (s) => { photoChip.textContent = `Path tracing · ${s} samples · click or Esc to exit`; } });
+      if (token !== this.token) return;                                              // cancelled while loading
+      this.active = true; document.body.classList.add('photo'); photoBtn.textContent = 'Exit path trace'; photoBtn.setAttribute('aria-pressed', 'true');
+      await this.mod.startPathTracing({ renderer, scene, camera, room, env: ptSky[mood], mood, ...ptOpts,
+        onProgress: (s, n, done) => { photoChip.textContent = done ? `Path traced · ${n} samples, denoised · Esc or click to exit` : `Path tracing · ${s} / ${n} samples · Esc or click to exit`; } });
     } catch (err) {
-      console.error(err); photoChip.textContent = 'Path tracing is not available on this device'; this.active = false; document.body.classList.remove('photo');
-      setTimeout(() => { photoChip.hidden = true; }, 2600);
-    }
-    photoBtn.disabled = false;
+      console.error(err); this.stop(); photoChip.hidden = false; photoChip.textContent = 'Path tracing is not available on this device';
+      setTimeout(() => { if (!this.active) photoChip.hidden = true; }, 2600);
+    } finally { this.building = false; photoBtn.disabled = false; }
   },
-  stop() { if (!this.active) return; this.active = false; this.mod.stopPathTracing(); document.body.classList.remove('photo'); photoChip.hidden = true; photoBtn.textContent = 'Path trace'; },
+  stop() {
+    this.token++;
+    if (this.active && this.mod) this.mod.stopPathTracing();
+    this.active = false; document.body.classList.remove('photo'); photoChip.hidden = true;
+    photoBtn.textContent = 'Path trace'; photoBtn.setAttribute('aria-pressed', 'false');
+    clock.getDelta();                                                                 // no camera jump from the frozen time
+  },
 };
 photoBtn.addEventListener('click', () => (photo.active ? photo.stop() : photo.start()));
+addEventListener('resize', () => { if (photo.active || photo.building) photo.stop(); });
 
 // ---- main loop --------------------------------------------------------------------------------------------------------------------
 const clock = new THREE.Clock();
@@ -314,5 +330,5 @@ manager.onLoad = () => {
   setTimeout(() => { if (mode === 'room' && !params.has('view')) setMode('desk'); }, 3400);
 };
 if (params.get('view') && poses[params.get('view')]) setMode(params.get('view'));
-if (params.has('debug')) window.__studio = { THREE, scene, camera, room, renderer, setMode, poses };
+if (params.has('debug')) window.__studio = { THREE, scene, camera, room, renderer, setMode, poses, photo, audio, cur };
 frame();
