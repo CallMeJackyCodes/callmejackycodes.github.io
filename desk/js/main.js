@@ -330,5 +330,5 @@ manager.onLoad = () => {
   setTimeout(() => { if (mode === 'room' && !params.has('view')) setMode('desk'); }, 3400);
 };
 if (params.get('view') && poses[params.get('view')]) setMode(params.get('view'));
-if (params.has('debug')) window.__studio = { THREE, scene, camera, room, renderer, setMode, poses, photo, audio, cur };
+if (params.has('debug')) window.__studio = { THREE, scene, camera, room, renderer, setMode, poses, cintiq, photo, audio, cur };
 frame();

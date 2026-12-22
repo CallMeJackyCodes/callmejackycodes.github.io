@@ -1,4 +1,4 @@
-// Large pen display (Cintiq-style) on the desk. It plays the shuffled clips with a
+// Large pen display (Cintiq-style) on the desk. It plays long stretches of the reel (short clips as a fallback) with a
 // GLSL glitch: a band that sweeps the screen, a patch that wanders around, and full
 // glitch transitions that sometimes cut to a classic "Aero hills" home screen and back.
 import * as THREE from '../vendor/three.module.js';
@@ -111,11 +111,40 @@ export function buildCintiq(scene, bodyMat) {
   group.add(pen);
 
   // ---- playback / glitch director ----------------------------------------
-  let order = shuffle(clips.length, -1), idx = -1, sinceHome = 0, homeEvery = 2 + Math.floor(Math.random() * 2);
+  // Playback: long stretches of the full reel (media/loop.mp4, ~12 min) so you actually watch the animation,
+  // each SEGMENT seconds from a shuffled point in the reel; a glitch cut only at the hand-over to the next stretch.
+  // Falls back to the short clips if the reel can't be loaded.
+  const REEL = '../media/loop.mp4';
+  const SEGMENT = 25;          // seconds of animation per stretch before cutting to the next
+  const HOME_EVERY = [4, 6];   // the classic home screen shows up once every 4-6 stretches
+  let useReel = true, reelSlots = [], segEnd = Infinity;
+  let order = shuffle(clips.length, -1), idx = -1, sinceHome = 0;
+  let homeEvery = HOME_EVERY[0] + Math.floor(Math.random() * (HOME_EVERY[1] - HOME_EVERY[0] + 1));
   let glitchStart = -10, glitchDur = 0.8, pending = null, busy = false, now = 0, homeUntil = 0, onHome = false;
   let patchNext = 2, patchEnd = 0; const patchVel = new THREE.Vector2();
 
+  function nextReelStart(duration) {
+    if (!reelSlots.length) {                             // every stretch of the reel once, in random order, then reshuffle
+      const n = Math.max(1, Math.floor((duration - 2) / SEGMENT));
+      reelSlots = shuffle(n, -1).map((k) => 1 + k * SEGMENT);
+    }
+    return reelSlots.shift();
+  }
+  function playReel() {
+    const go = () => {
+      const start = nextReelStart(video.duration);
+      segEnd = Math.min(video.duration - 0.3, start + SEGMENT);
+      video.currentTime = start;
+      video.play().catch(() => {});
+    };
+    if (!video.src.endsWith('/media/loop.mp4')) {
+      video.src = REEL;
+      video.addEventListener('loadedmetadata', go, { once: true });
+    } else go();
+  }
   function loadNext() {
+    if (useReel) { playReel(); return; }
+    segEnd = Infinity;
     idx++;
     if (idx >= order.length) { order = shuffle(clips.length, order[order.length - 1]); idx = 0; }
     video.src = clips[order[idx]];
@@ -127,12 +156,12 @@ export function buildCintiq(scene, bodyMat) {
     if (onHome) return transition(() => { onHome = false; mat.uniforms.uMix.value = 0; loadNext(); });
     sinceHome++;
     if (sinceHome >= homeEvery) {                       // cut to the classic home screen for a moment
-      sinceHome = 0; homeEvery = 2 + Math.floor(Math.random() * 3);
+      sinceHome = 0; homeEvery = HOME_EVERY[0] + Math.floor(Math.random() * (HOME_EVERY[1] - HOME_EVERY[0] + 1));
       transition(() => { onHome = true; mat.uniforms.uHome.value = (++cuts % 4 === 0) ? wTex : hTex; mat.uniforms.uMix.value = 1; video.pause(); homeUntil = now + 2.8 + Math.random() * 1.5; });
     } else transition(loadNext);
   }
   video.addEventListener('ended', next);
-  video.addEventListener('error', () => { busy = false; next(); });
+  video.addEventListener('error', () => { busy = false; if (useReel) useReel = false; next(); });   // reel unavailable: short clips
   loadNext();
   addEventListener('pointerdown', () => { if (video.paused && !onHome) video.play().catch(() => {}); }, { once: true });
 
@@ -146,6 +175,7 @@ export function buildCintiq(scene, bodyMat) {
       if (p > 0.45 && pending) { pending(); pending = null; }
     } else { u.uGlitch.value = 0; busy = false; }
     if (onHome && !busy && t > homeUntil) next();
+    if (!onHome && !busy && video.currentTime >= segEnd) next();          // end of this stretch of the reel
 
     const sweep = (t % 11) / 2.4;                          // a faint band sweeps down once every 11 s, then the screen is clean
     u.uBandY.value = 1.15 - sweep * 1.3;
@@ -159,5 +189,5 @@ export function buildCintiq(scene, bodyMat) {
     u.uPatchAmp.value = t < patchEnd ? 0.6 : 0;
     glow.intensity = 0.3 + u.uGlitch.value * 0.5;
   }
-  return { group, screen, pen, next, update };
+  return { group, screen, pen, next, update, video };
 }
