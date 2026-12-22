@@ -41,4 +41,28 @@ test.describe('3D studio', () => {
     expect(w.errors.filter((e) => !/CSP|Content Security/.test(e))).toEqual([]);
     expect(w.errors.filter((e) => /Content Security/.test(e))).toEqual([]);
   });
+
+  test('path trace: converges to a finished, denoised frame, then any exit hands the live view back @slow', async ({ page }) => {
+    test.setTimeout(600_000);
+    const w = watch(page);
+    await page.goto('/desk/?q=balanced&view=desk&spp=3&ptpx=40000', { waitUntil: 'commit' });
+    await expect(page.locator('#loader')).toHaveCount(0, { timeout: 280_000 });
+    const btn = page.locator('#btn-photo'), chip = page.locator('#photo-chip');
+    await btn.evaluate((b) => b.click());
+    await expect(btn).toHaveText('Exit path trace', { timeout: 120_000 });
+    await expect(chip).toContainText('Esc or click to exit');
+    await expect(chip).toContainText('Path traced · 3 samples', { timeout: 240_000 });   // stops at the target and holds the frame
+    await page.keyboard.press('Escape');
+    await expect(btn).toHaveText('Path trace');
+    await expect(chip).toBeHidden();
+    await expect(page.locator('body')).not.toHaveClass(/photo/);
+    expect(await page.locator('#css3d').evaluate((e) => getComputedStyle(e).visibility)).toBe('visible');
+    // the sound button only switches sound on and off, whatever the mood
+    const snd = page.locator('#btn-sound');
+    await snd.evaluate((b) => b.click()); await expect(snd).toHaveText('Sound: on');
+    await page.locator('#btn-mood').evaluate((b) => b.click()); await expect(page.locator('#btn-mood')).toHaveText('Night rain');
+    await expect(snd).toHaveText('Sound: on');
+    await snd.evaluate((b) => b.click()); await expect(snd).toHaveText('Sound: off');
+    expect(w.errors).toEqual([]);
+  });
 });

@@ -17,8 +17,8 @@
 //   Timing .............. durations scale with distance travelled (bigger moves take longer, capped)
 //   (Un)interruptible ... hovers and presses retarget from wherever they are; the lightbox zoom always finishes
 //   Secondary action .... a soft light follows the pointer across cards
-//   Staggered frames .... hand-drawn underlines "boil" on twos (12 fps, three drawings) like line art
-//   Drawing ............. those underlines draw themselves on when the heading arrives
+//   Staggered frames .... the heading rule's tick ruler fills in discrete steps (steps()), like a HUD readout
+//   Drawing ............. a hairline rule draws itself under each heading as it arrives (long ease-out)
 //   Staging ............. the page dims and recedes while a painting is open
 (() => {
   'use strict';
@@ -105,31 +105,21 @@
     c.addEventListener('pointermove', (e) => { const r = c.getBoundingClientRect(); c.style.setProperty('--mx', `${e.clientX - r.left}px`); c.style.setProperty('--my', `${e.clientY - r.top}px`); });
   });
 
-  // ---- Drawing + staggered frames: hand-drawn underlines that draw on, then boil on twos --------------------------------------------------
-  const NS = 'http://www.w3.org/2000/svg';
-  const scribble = (seed) => {           // one wobbly brush stroke, 0..300 wide
-    let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-    let d = `M 4 ${(10 + r() * 3).toFixed(1)}`;
-    for (let x = 30; x <= 296; x += 26) d += ` Q ${(x - 13).toFixed(1)} ${(6 + r() * 8).toFixed(1)} ${x.toFixed(1)} ${(9 + r() * 4).toFixed(1)}`;
-    return d;
-  };
-  const lines = $$('.h-xl').map((h, i) => {
+  // ---- Drawing + staggered frames: a precise HUD underline under each section heading --------------------------------------------------
+  // A hairline sweeps in with a long ease (interpolated), then a tick ruler fills in step by step (stepped frames, like
+  // a readout counting up), anchored by a small amber node. A soft glint glides along it now and then. All CSS-driven.
+  const lines = $$('.h-xl').map((h) => {
     if (h.closest('.cine, .xv')) return null;
-    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 300 20'); svg.setAttribute('class', 'scrawl'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('preserveAspectRatio', 'none');
-    const p = document.createElementNS(NS, 'path'); p.setAttribute('d', scribble(i * 97 + 11)); p.setAttribute('pathLength', '1'); svg.append(p); h.append(svg);
-    return { h, p, frames: [0, 1, 2].map((k) => scribble(i * 97 + 11 + k * 7)), on: false, drawn: false };
+    const rule = document.createElement('span'); rule.className = 'hud-rule'; rule.setAttribute('aria-hidden', 'true');
+    for (const part of ['hud-line', 'hud-ticks', 'hud-node', 'hud-glint']) { const el = document.createElement('i'); el.className = part; rule.append(el); }
+    h.append(rule);
+    return h;
   }).filter(Boolean);
   const lio = new IntersectionObserver((es) => es.forEach((e) => {
-    const L = lines.find((l) => l.h === e.target); if (!L) return;
-    L.on = e.isIntersecting;
-    if (L.on && !L.drawn) { L.drawn = true; L.h.classList.add('scrawl-in'); }
+    if (!e.isIntersecting) return;
+    e.target.classList.add('rule-in'); lio.unobserve(e.target);
   }), { threshold: 0.6 });
-  lines.forEach((l) => lio.observe(l.h));
-  let frame = 0;
-  setInterval(() => {                    // 12 fps = "on twos" at 24 fps: three drawings cycled, like a boiling line
-    frame = (frame + 1) % 3;
-    lines.forEach((l) => { if (l.on && l.drawn) l.p.setAttribute('d', l.frames[frame]); });
-  }, 1000 / 12);
+  lines.forEach((h) => lio.observe(h));
 
   // ---- Lightbox: origin awareness, arcs, exaggeration, staging, rubber banding, uninterruptible zoom ----------------------------------------
   const lb = $('[data-lightbox]');

@@ -3,60 +3,70 @@
    the site's ice / glass / amber palette.                                                        */
 :root { --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace; }
 
-/* ===== exploded view ===== */
+/* ===== exploded view / breakdown ===== */
 .xv { position: relative; height: 520vh; background: var(--space-black, #0b0c11); isolation: isolate; }
 .xv-pin { position: sticky; top: 0; height: 100vh; overflow: hidden; display: grid; place-items: center;
-  background: radial-gradient(60% 55% at 50% 50%, rgba(29, 79, 143, .22), transparent 70%), var(--space-black, #0b0c11); }
+  background: radial-gradient(60% 55% at 50% 50%, rgba(29, 79, 143, .18), transparent 70%), var(--space-black, #0b0c11); }
 .xv-grid-bg { position: absolute; inset: -10%; pointer-events: none; opacity: .55;
   background-image: linear-gradient(rgba(168, 228, 255, .055) 1px, transparent 1px), linear-gradient(90deg, rgba(168, 228, 255, .055) 1px, transparent 1px),
     linear-gradient(rgba(168, 228, 255, .025) 1px, transparent 1px), linear-gradient(90deg, rgba(168, 228, 255, .025) 1px, transparent 1px);
   background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
   -webkit-mask-image: radial-gradient(closest-side, #000 30%, transparent); mask-image: radial-gradient(closest-side, #000 30%, transparent); }
-.xv-stage { position: relative; perspective: 1600px; perspective-origin: 50% 45%; }
-.xv-frame { position: relative; width: min(78vw, 128vh); aspect-ratio: 16 / 9; transform-style: preserve-3d; will-change: transform; }
+.xv-stage { position: relative; }
+.xv-frame { position: relative; width: min(78vw, 128vh); aspect-ratio: 16 / 9; container-type: inline-size; will-change: transform; }
 .xv-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
 .xv-live .xv-poster { display: none; }
 .xv-src { position: absolute; width: 2px; height: 2px; opacity: 0; pointer-events: none; left: 0; top: 0; }
 .xv-static .xv-src, .xv-static .xv-hud, .xv-static .xv-copy-b { display: none; }
 
+/* each tile spins on its own axis with its own perspective, so all nine turn identically */
 .xv-tile { position: absolute; left: calc(var(--c) * 33.3333%); top: calc(var(--r) * 33.3333%); width: 33.3334%; height: 33.3334%;
   transform-style: preserve-3d; will-change: transform; }
 .xv-face { position: absolute; inset: 0; width: 100%; height: 100%; display: block; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.xv-front { background: #111; }
-.xv-back { transform: rotateY(180deg); background: #111; }
+.xv-front { background: #05070d; }
+.xv-back { transform: rotateY(180deg); background: #05070d; }
 .xv-back canvas { width: 100%; height: 100%; display: block; }
-/* edges light up as the tiles come apart */
-.xv-tile::after { content: ""; position: absolute; inset: 0; pointer-events: none; border: 1px solid rgba(168, 228, 255, calc(var(--e, 0) * .55));
-  box-shadow: 0 0 calc(var(--e, 0) * 40px) rgba(111, 217, 189, calc(var(--e, 0) * .25)), 0 30px 60px -20px rgba(0, 0, 0, calc(var(--e, 0) * .9));
-  transform: translateZ(1px); }
+.xv-whole { position: absolute; inset: 0; width: 100%; height: 100%; display: none; background: #05070d; }
+.xv-whole-on .xv-whole { display: block; }
+.xv-whole-on .xv-tile { visibility: hidden; }
+.xv-cutting .xv-whole { filter: saturate(0) brightness(1.6); }
+.xv-cut .xv-whole { visibility: hidden; }
+/* hairline edge appears as the tiles separate */
+.xv-tile::after { content: ""; position: absolute; inset: 0; pointer-events: none; border: 1px solid rgba(168, 228, 255, calc(var(--e, 0) * .4));
+  box-shadow: 0 24px 50px -24px rgba(0, 0, 0, calc(var(--e, 0) * .9)); }
 
-/* callouts: numbered tag + hairline leader, like parts on an exploded diagram */
-.xv-call { position: absolute; display: flex; align-items: center; gap: 8px; white-space: nowrap; pointer-events: none;
-  font: 600 clamp(10px, .9vw, 13px)/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ice);
-  opacity: calc(var(--e, 0) * (var(--f, 0) * 2 - 1)); transition: opacity .2s; }
-.xv-call b { display: grid; place-items: center; min-width: 26px; height: 22px; padding: 0 6px; border: 1px solid var(--glass); color: var(--glass);
-  border-radius: 4px; background: rgba(5, 7, 13, .75); font-weight: 700; }
-.xv-call span { padding: 5px 8px; background: rgba(5, 7, 13, .72); border-radius: 4px; }
-.xv-call::before { content: ""; position: absolute; background: rgba(168, 228, 255, .55); }
-.xv-call-t { left: 50%; bottom: calc(100% + 26px); transform: translateX(-50%); }
-.xv-call-t::before { left: 50%; top: 100%; width: 1px; height: 22px; }
-.xv-call-b { left: 50%; top: calc(100% + 26px); transform: translateX(-50%); }
-.xv-call-b::before { left: 50%; bottom: 100%; width: 1px; height: 22px; }
-.xv-call-l { left: 10px; bottom: calc(100% + 26px); }
-.xv-call-l::before { left: 12px; top: 100%; width: 1px; height: 22px; }
-.xv-call-r { right: 10px; bottom: calc(100% + 26px); flex-direction: row-reverse; }
-.xv-call-r::before { right: 12px; top: 100%; width: 1px; height: 22px; }
-.xv-tile:nth-child(n+8) .xv-call-l, .xv-tile:nth-child(n+8) .xv-call-r { bottom: auto; top: calc(100% + 26px); }
-.xv-tile:nth-child(n+8) .xv-call-l::before, .xv-tile:nth-child(n+8) .xv-call-r::before { top: auto; bottom: 100%; }
+/* label on each subscene: index + name, monospace, inside the back face */
+.xv-call { position: absolute; left: 8px; bottom: 8px; display: flex; align-items: center; gap: 6px; white-space: nowrap; pointer-events: none;
+  font: 600 clamp(9px, .8vw, 12px)/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ice);
+  opacity: var(--b, 0); }
+.xv-call b { display: grid; place-items: center; min-width: 22px; height: 18px; padding: 0 5px; border: 1px solid var(--glass); color: var(--glass);
+  border-radius: 3px; background: rgba(5, 7, 13, .75); font-weight: 700; }
+.xv-call span { padding: 4px 6px; background: rgba(5, 7, 13, .72); border-radius: 3px; }
 
-/* seams: hairline cracks at the thirds before it splits, and a flash when it locks back */
-.xv-seams { position: absolute; inset: 0; pointer-events: none; transform: translateZ(2px); opacity: var(--seam, 0);
+/* seams: hairline cracks at the thirds just before it splits */
+.xv-seams { position: absolute; inset: 0; pointer-events: none; opacity: var(--seam, 0); z-index: 2;
   background:
-    linear-gradient(90deg, transparent calc(33.333% - 1px), #fff calc(33.333% - 1px), #fff calc(33.333% + 1px), transparent calc(33.333% + 1px)),
-    linear-gradient(90deg, transparent calc(66.666% - 1px), #fff calc(66.666% - 1px), #fff calc(66.666% + 1px), transparent calc(66.666% + 1px)),
-    linear-gradient(0deg, transparent calc(33.333% - 1px), #fff calc(33.333% - 1px), #fff calc(33.333% + 1px), transparent calc(33.333% + 1px)),
-    linear-gradient(0deg, transparent calc(66.666% - 1px), #fff calc(66.666% - 1px), #fff calc(66.666% + 1px), transparent calc(66.666% + 1px));
-  filter: drop-shadow(0 0 6px var(--ice)) drop-shadow(0 0 14px var(--glass)); mix-blend-mode: screen; }
+    linear-gradient(90deg, transparent calc(33.333% - .5px), var(--ice) calc(33.333% - .5px), var(--ice) calc(33.333% + .5px), transparent calc(33.333% + .5px)),
+    linear-gradient(90deg, transparent calc(66.666% - .5px), var(--ice) calc(66.666% - .5px), var(--ice) calc(66.666% + .5px), transparent calc(66.666% + .5px)),
+    linear-gradient(0deg, transparent calc(33.333% - .5px), var(--ice) calc(33.333% - .5px), var(--ice) calc(33.333% + .5px), transparent calc(33.333% + .5px)),
+    linear-gradient(0deg, transparent calc(66.666% - .5px), var(--ice) calc(66.666% - .5px), var(--ice) calc(66.666% + .5px), transparent calc(66.666% + .5px));
+  filter: drop-shadow(0 0 4px var(--ice)); }
+
+/* the cut: a two-frame flash, then the title card (real text) holds */
+.xv-flash { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; background: #eaf6ff; mix-blend-mode: screen; }
+.xv-cutting .xv-flash { opacity: .55; }
+.xv-cutting .xv-tile { filter: saturate(0) brightness(1.6); }
+.xv-title { position: absolute; inset: 0; z-index: 3; display: none; flex-direction: column; align-items: center; justify-content: center;
+  background: #000; color: #eef6ff; text-align: center; border: 1px solid rgba(168, 228, 255, .08); }
+.xv-cut .xv-title { display: flex; }
+.xv-cut .xv-tile { visibility: hidden; }
+.xv-title p { margin: 0; }
+.xv-title-meta { display: flex; gap: .9em; font: 600 clamp(9px, 1.05cqw, 13px)/1 var(--mono); letter-spacing: .32em; text-transform: uppercase; color: var(--muted, #8fa0b4); }
+.xv-title-name { margin-top: 2.4cqw !important; font: 800 clamp(34px, 9.5cqw, 150px)/.9 var(--display); letter-spacing: -.055em; padding-right: .02em; }
+.xv-title-rule { display: block; width: 12cqw; height: 1px; margin: 2.6cqw 0 2.2cqw; background: var(--amber, #f3a64a); box-shadow: 0 0 10px rgba(243, 166, 74, .6);
+  transform-origin: center; animation: xv-rule .9s cubic-bezier(.2, .7, .1, 1) both .15s; }
+.xv-title-soon { font: 600 clamp(10px, 1.25cqw, 15px)/1 var(--mono); letter-spacing: .4em; text-transform: uppercase; color: var(--amber, #f3a64a); padding-left: .4em; }
+@keyframes xv-rule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* HUD */
 .xv-hud { position: absolute; z-index: 5; left: max(24px, calc((100vw - 1180px) / 2)); right: max(24px, calc((100vw - 1180px) / 2)); top: 84px;
@@ -64,6 +74,7 @@
 .xv-state { color: var(--glass); }
 .xv-state::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: currentColor;
   box-shadow: 0 0 10px currentColor; vertical-align: 1px; animation: pulse 2.2s infinite; }
+.xv-cut .xv-state { color: var(--amber); }
 .xv-meter { flex: 1; min-width: 80px; height: 1px; background: rgba(168, 228, 255, .15); position: relative; }
 .xv-meter i { position: absolute; inset: 0; background: linear-gradient(90deg, var(--glass), var(--amber)); transform-origin: left; transform: scaleX(0); }
 
@@ -77,8 +88,8 @@
 
 @media (max-width: 760px) {
   .xv { height: 440vh; }
-  .xv-frame { width: 86vw; }
-  .xv-call { font-size: 9px; } .xv-call span { display: none; }
+  .xv-frame { width: 92vw; }
+  .xv-call { left: 4px; bottom: 4px; font-size: 8px; } .xv-call span { display: none; }
   .xv-copy { bottom: 6vh; }
 }
 .xv-static { height: auto; }

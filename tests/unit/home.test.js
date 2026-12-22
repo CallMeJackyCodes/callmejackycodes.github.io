@@ -44,12 +44,13 @@ describe('site.js', () => {
 });
 
 describe('motion.js (animation principles)', () => {
-  it('adds hand-drawn underlines that draw on (drawing) to section headings', () => {
+  it('adds a HUD rule (hairline, tick ruler, node) that draws on under section headings', () => {
     boot('assets/site.js', 'assets/motion.js');
     const n = [...document.querySelectorAll('.h-xl')].filter((h) => !h.closest('.cine, .xv')).length;
-    expect(document.querySelectorAll('.scrawl path').length).toBe(n);
+    expect(document.querySelectorAll('.hud-rule .hud-line').length).toBe(n);
+    expect(document.querySelectorAll('.hud-rule .hud-ticks').length).toBe(n);
     fireAllObservers(true);
-    expect(document.querySelector('.h-xl.scrawl-in')).toBeTruthy();
+    expect(document.querySelector('.h-xl.rule-in')).toBeTruthy();
   });
   it('staggers groups: each child gets an index (staggering)', () => {
     boot('assets/site.js', 'assets/motion.js');
@@ -73,17 +74,78 @@ describe('motion.js (animation principles)', () => {
   it('reduced motion: no motion is added', () => {
     globalThis.__media = { '(prefers-reduced-motion: reduce)': true };
     boot('assets/site.js', 'assets/motion.js');
-    expect(document.querySelectorAll('.scrawl').length).toBe(0);
+    expect(document.querySelectorAll('.hud-rule').length).toBe(0);
     globalThis.__media = {};
   });
 });
 
 describe('exploded.js', () => {
-  it('builds the 3x3 grid of tiles with a callout for each subscene', () => {
+  const fakeVideo = () => ({ currentTime: 0, duration: 36.625, paused: true, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; } });
+  it('builds the 3x3 grid of tiles, a label for each subscene and the title card as real text', () => {
     boot('assets/exploded.js');
     expect(document.querySelectorAll('.xv-tile').length).toBe(9);
     expect(document.querySelectorAll('.xv-call').length).toBe(9);
     expect(document.querySelector('[data-xv]').classList.contains('xv-live')).toBe(true);
+    expect(document.querySelector('[data-xv-title]').textContent).toMatch(/ELE IMPACT[\s\S]*Coming soon/);
+    expect(document.querySelector('[data-xv-master]').getAttribute('src')).toBe('media/exploded/master-reel.mp4');
+  });
+  it('splits into a perfect grid: flat, aligned, even gaps, no tilt or depth', () => {
+    boot('assets/exploded.js');
+    const { tileState, constants: C } = window.ExplodedView;
+    const p = (C.SPLIT_END + C.FLIP_IN[0]) / 2;
+    const st = [...Array(9)].map((_, i) => tileState(C.SPLIT_END, i, 1000));
+    st.forEach((s) => { expect([s.z, s.rotateX, s.rotateZ]).toEqual([0, 0, 0]); expect(s.rotateY).toBeCloseTo(0, 6); });
+    const g = st[5].x;
+    expect(g).toBeGreaterThan(0);
+    st.forEach((s, i) => { expect(s.x).toBeCloseTo(((i % 3) - 1) * g, 6); expect(s.y).toBeCloseTo((((i / 3) | 0) - 1) * g, 6); });
+    expect(tileState(p, 4).x).toBe(0);
+    expect(tileState(0, 8).x).toBe(0); expect(tileState(C.REASSEMBLE_END, 8).x).toBe(0);
+  });
+  it('every tile spins one way only: 0 -> 180 (subscene) -> 360 (front), never backwards while scrolling forward', () => {
+    boot('assets/exploded.js');
+    const { spinAt, constants: C } = window.ExplodedView;
+    for (let rank = 0; rank <= 4; rank++) {
+      let last = -1;
+      for (let p = 0; p <= 1; p += 0.002) { const a = spinAt(p, rank); expect(a).toBeGreaterThanOrEqual(last - 1e-9); last = a; }
+      expect(spinAt(C.FLIP_IN[0], rank)).toBe(0);
+      expect(spinAt((C.FLIP_IN[1] + C.FLIP_OUT[0]) / 2 + 0.02, rank)).toBeCloseTo(180, 6);
+      expect(spinAt(C.SPIN_END, rank)).toBeCloseTo(360, 6);
+    }
+    expect(C.SPIN_END).toBeLessThanOrEqual(C.REASSEMBLE_START);       // fully round before the grid closes
+  });
+  it('pauses when the split starts and resumes from exactly that time once whole, then cuts to the title after PLAY_AFTER_SECONDS', () => {
+    boot('assets/exploded.js');
+    const { createController, constants: C } = window.ExplodedView;
+    const v = fakeVideo(), log = [];
+    const ctl = createController(v, { cut: () => log.push('cut'), uncut: () => log.push('uncut'), resume: (from, now) => log.push(['resume', from, now]) });
+    ctl.update(0); expect(v.paused).toBe(false);
+    v.currentTime = 7.25;
+    expect(ctl.update(C.SPLIT_START + 0.01).phase).toBe('SPLITTING');
+    expect(v.paused).toBe(true); expect(ctl.holdAt).toBe(7.25);
+    ctl.update(0.45); ctl.update(C.REASSEMBLE_START + 0.01);
+    expect(v.paused).toBe(true);
+    const s = ctl.update(C.REASSEMBLE_END + 0.01);
+    expect(s.phase).toBe('PLAYING'); expect(v.paused).toBe(false); expect(v.currentTime).toBe(7.25);
+    expect(log[0]).toEqual(['resume', 7.25, 7.25]);
+    for (let t = 0; t < 2.9; t += 0.1) { v.currentTime += 0.1; expect(ctl.update(C.REASSEMBLE_END + 0.01).cut).toBe(false); }
+    v.currentTime += 0.2;
+    expect(ctl.update(C.REASSEMBLE_END + 0.01).phase).toBe('COMING SOON');
+    expect(v.paused).toBe(true); expect(log).toContain('cut');
+    expect(ctl.update(0.98).cut).toBe(true);                         // the card stays while the section scrolls on
+    ctl.update(C.REASSEMBLE_END - 0.02);                               // scrolled back up before the cut point
+    expect(ctl.cut).toBe(false); expect(log).toContain('uncut');
+  });
+  it('labels each state in order', () => {
+    boot('assets/exploded.js');
+    const { phaseAt } = window.ExplodedView;
+    expect([0, 0.1, 0.45, 0.7, 0.8].map(phaseAt)).toEqual(['ASSEMBLED', 'SPLITTING', 'GRID · 9 SUBSCENES', 'REASSEMBLING', 'PLAYING']);
+  });
+  it('reduced motion: static, nothing built or pinned', () => {
+    globalThis.__media = { '(prefers-reduced-motion: reduce)': true };
+    boot('assets/exploded.js');
+    expect(document.querySelector('[data-xv]').classList.contains('xv-static')).toBe(true);
+    expect(document.querySelectorAll('.xv-tile').length).toBe(0);
+    globalThis.__media = {};
   });
 });
 

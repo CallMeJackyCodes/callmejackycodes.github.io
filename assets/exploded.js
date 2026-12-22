@@ -1,29 +1,85 @@
-// Exploded view: one shot from ELE IMPACT splits into a 3x3 grid of tiles. As you scroll the tiles
-// separate in 3D like a technical exploded-view drawing, flip over to show nine subscenes, then fly back
-// and lock into the original frame.
-// Two <video>s feed every tile: the master shot (front faces) and a 3x3 mosaic of subscenes (back faces),
-// so the browser decodes only two streams however many tiles there are. Plain JS, no innerHTML.
+// Breakdown: one long shot from ELE IMPACT plays in a single frame. Scroll and it separates into a perfect
+// 3x3 grid, every tile keeps spinning the same way (front -> nine subscenes -> front), the grid closes, the shot
+// resumes exactly where it paused, plays a few seconds more and then cuts to the "Coming soon" title card.
+// Two <video>s feed every tile: the master reel (front faces) and a 3x3 mosaic of subscenes (back faces), so the
+// browser decodes only two streams however many tiles there are. Plain JS, no innerHTML.
 (() => {
   'use strict';
-  const sec = document.querySelector('[data-xv]');
-  if (!sec) return;
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduced) { sec.classList.add('xv-static'); return; }      // CSS shows the subscene mosaic as a still
 
-  const $ = (s) => sec.querySelector(s);
+  // ---- timing (all section progress 0..1 unless it says seconds) ----
+  const SPLIT_START = 0.06;          // master pauses here; seams crack and tiles start to separate
+  const SPLIT_END = 0.2;             // tiles sit in a clean grid with even gaps
+  const FLIP_IN = [0.2, 0.34];       // each tile turns 0 -> 180 deg (back face: its subscene)
+  const FLIP_OUT = [0.48, 0.6];      // and keeps turning 180 -> 360 deg (front again), same direction
+  const STAGGER = 0.012;             // per diagonal step (row + column): a wave from top-left to bottom-right
+  const SPIN_END = FLIP_OUT[1] + STAGGER * 4;
+  const REASSEMBLE_START = 0.66;     // gaps close
+  const REASSEMBLE_END = 0.76;       // whole again: the master resumes from the paused time
+  const PLAY_AFTER_SECONDS = 3;      // playback after reassembly before the cut to the title
+  const FORCE_CUT_AT = 0.95;         // scrolled this far: show the title even if the 3 s haven't run
+  const GAP = 0.022;                 // gap between tiles, as a fraction of the frame width
+  const CUT_FLASH_MS = 70;           // ~2 frames of flash on the cut
+  const constants = { SPLIT_START, SPLIT_END, FLIP_IN, FLIP_OUT, STAGGER, SPIN_END, REASSEMBLE_START, REASSEMBLE_END, PLAY_AFTER_SECONDS, FORCE_CUT_AT, GAP, CUT_FLASH_MS };
+
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+  // how far apart the tiles are (0 = one frame, 1 = full grid gaps)
+  const spread = (p) => ss(SPLIT_START, SPLIT_END, p) * (1 - ss(REASSEMBLE_START, REASSEMBLE_END, p));
+  // one tile's spin: monotonic in p, 0 -> 180 -> 360, never backwards while scrolling forward
+  const spinAt = (p, rank) => {
+    const d = rank * STAGGER;
+    return 180 * ss(FLIP_IN[0] + d, FLIP_IN[1] + d, p) + 180 * ss(FLIP_OUT[0] + d, FLIP_OUT[1] + d, p);
+  };
+  // pure layout of tile i (row-major) at progress p, for a frame w px wide: flat, aligned, no tilt or depth
+  const tileState = (p, i, w = 1000) => {
+    const r = (i / 3) | 0, c = i % 3, e = spread(p), g = w * GAP * e;
+    return { x: (c - 1) * g, y: (r - 1) * g, z: 0, rotateX: 0, rotateZ: 0, rotateY: spinAt(p, r + c), e };
+  };
+  const phaseAt = (p) => (p < SPLIT_START ? 'ASSEMBLED' : p < SPLIT_END ? 'SPLITTING' : p < REASSEMBLE_START ? 'GRID · 9 SUBSCENES' : p < REASSEMBLE_END ? 'REASSEMBLING' : 'PLAYING');
+
+  // master playback: pause when the split starts, resume from the same time once whole, cut after N seconds.
+  // video: anything with currentTime / duration / paused / play() / pause()
+  const createController = (video, on = {}) => {
+    let held = false, holdAt = null, played = 0, lastT = null, cut = false;
+    const hold = () => { if (held) return; held = true; holdAt = video.currentTime; video.pause(); on.hold && on.hold(holdAt); };
+    const release = () => {
+      if (!held) return; held = false;
+      if (holdAt != null && Math.abs(video.currentTime - holdAt) > 1e-3) video.currentTime = holdAt;   // never jump in the story
+      const pr = video.play(); if (pr && pr.catch) pr.catch(() => {});
+      on.resume && on.resume(holdAt, video.currentTime);
+    };
+    const update = (p, visible = true) => {
+      const split = p >= SPLIT_START && p < REASSEMBLE_END;
+      if (split) { hold(); played = 0; lastT = null; if (cut) { cut = false; on.uncut && on.uncut(); } }
+      else if (p < SPLIT_START) { played = 0; lastT = null; if (cut) { cut = false; on.uncut && on.uncut(); } }
+      if (!split && visible) { if (held) release(); else if (video.paused && !cut) { const pr = video.play(); if (pr && pr.catch) pr.catch(() => {}); } }
+      if (!split && !visible && !video.paused) video.pause();
+      if (p >= REASSEMBLE_END && !cut) {
+        const t = video.currentTime;
+        if (!video.paused && lastT != null) { let dt = t - lastT; if (dt < 0) dt += video.duration || 0; if (dt < 1) played += dt; }
+        lastT = t;
+        if (played >= PLAY_AFTER_SECONDS || p >= FORCE_CUT_AT) { cut = true; video.pause(); on.cut && on.cut(); }
+      }
+      if (cut && !video.paused) video.pause();
+      return { held, holdAt, played, cut, phase: cut ? 'COMING SOON' : phaseAt(p) };
+    };
+    return { update, get held() { return held; }, get cut() { return cut; }, get holdAt() { return holdAt; } };
+  };
+
+  window.ExplodedView = { constants, spread, spinAt, tileState, phaseAt, createController };
+
+  const sec = document.querySelector('[data-xv]');
+  if (!sec) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { sec.classList.add('xv-static'); return; }   // CSS shows a still
+
+  const $ = (s) => sec.querySelector(s);
   const set = (el, k, v) => el.style.setProperty(k, v);
-
   const frame = $('[data-xv-frame]'), master = $('[data-xv-master]'), sub = $('[data-xv-sub]');
-  const stateEl = $('[data-xv-state]'), meter = $('[data-xv-meter]');
+  const stateEl = $('[data-xv-state]'), meter = $('[data-xv-meter]'), title = $('[data-xv-title]');
   // mosaic cells, left to right, top to bottom (see media/exploded/subscenes.mp4)
-  const SCENES = ['Scene 02 · Landing', 'Scene 06 · Ambush', 'Scene 07 · Drone swarm', 'Scene 14 · Dash', 'Scene 01 · Titan & ships',
-    'Scene 17 · Laser deflect', 'Scene 20 · Duel', 'Rough cut · A', 'Rough cut · B'];
-  // the order tiles flip in: centre first, then edges, then corners, so it ripples outward
-  const RANK = [5, 1, 6, 3, 0, 4, 7, 2, 8];
+  const SCENES = ['Landing', 'Ambush', 'Drone swarm', 'Dash', 'Titan & ships', 'Laser deflect', 'Duel', 'Rough cut A', 'Rough cut B'];
 
-  // stills shown until the videos can paint
   const still = (src) => { const i = new Image(); i.decoding = 'async'; i.src = src; return i; };
   const masterStill = still(master.poster), subStill = still(sub.poster);
 
@@ -35,106 +91,102 @@
     const front = document.createElement('canvas'); front.className = 'xv-face xv-front';
     const back = document.createElement('div'); back.className = 'xv-face xv-back';
     const backC = document.createElement('canvas');
-    const call = document.createElement('span'); call.className = 'xv-call xv-call-' + (c === 0 ? 'l' : c === 2 ? 'r' : r === 0 ? 't' : 'b');
+    const call = document.createElement('span'); call.className = 'xv-call';
     const num = document.createElement('b'); num.textContent = String(i + 1).padStart(2, '0');
     const name = document.createElement('span'); name.textContent = SCENES[i];
     call.append(num, name); back.append(backC, call);
-    t.append(front, back); frame.append(t);
-    tiles.push({ el: t, r, c, front, back: backC, fctx: front.getContext('2d'), bctx: backC.getContext('2d'), rank: RANK[i] });
+    t.append(front, back); frame.insertBefore(t, title);
+    tiles.push({ el: t, i, front, back: backC, fctx: front.getContext('2d'), bctx: backC.getContext('2d'), fDirty: true, bDirty: true });
   }
+  // while the frame is whole, one canvas paints the full shot (no hairlines where tiles meet, one drawImage)
+  const whole = document.createElement('canvas'); whole.className = 'xv-whole';
+  const wctx = whole.getContext('2d'); frame.insertBefore(whole, title);
+  let wDirty = true;
   sec.classList.add('xv-live');
 
-  // canvas sizes follow the tile size on screen
-  let tw = 0, th = 0;
+  let fw = 0;
   const size = () => {
     const w = frame.clientWidth, h = frame.clientHeight, dpr = Math.min(devicePixelRatio || 1, 1.75);
-    tw = w / 3; th = h / 3;
-    tiles.forEach((t) => [t.front, t.back].forEach((cv) => { cv.width = Math.round(tw * dpr); cv.height = Math.round(th * dpr); }));
+    fw = w; wDirty = true;
+    whole.width = Math.round(w * dpr); whole.height = Math.round(h * dpr);
+    tiles.forEach((t) => { t.fDirty = true; [t.front, t.back].forEach((cv) => { cv.width = Math.round(w / 3 * dpr); cv.height = Math.round(h / 3 * dpr); }); });
   };
   new ResizeObserver(size).observe(frame); size();
 
-  // pointer leans the whole assembly a little
-  let px = 0, py = 0, tpx = 0, tpy = 0;
-  if (matchMedia('(hover: hover)').matches) {
-    sec.addEventListener('pointermove', (e) => { tpx = e.clientX / innerWidth - .5; tpy = e.clientY / innerHeight - .5; });
-    sec.addEventListener('pointerleave', () => { tpx = tpy = 0; });
-  }
-
-  // paint one tile face: a slice of the master (front) or one mosaic cell (back)
   const ready = (v) => v.readyState >= 2 && v.videoWidth > 0;
-  const paint = (ctx, cv, src, sx, sy, sw, sh) => {
-    try { ctx.drawImage(src, sx, sy, sw, sh, 0, 0, cv.width, cv.height); } catch (_) { /* source not decodable yet */ }
-  };
-  const paintFront = (t) => {
-    const src = ready(master) ? master : masterStill;
+  const paint = (ctx, cv, src, i) => {
     const W = src.videoWidth || src.naturalWidth, H = src.videoHeight || src.naturalHeight;
     if (!W) return;
-    paint(t.fctx, t.front, src, t.c * W / 3, t.r * H / 3, W / 3, H / 3);
-  };
-  const paintBack = (t) => {
-    const src = ready(sub) ? sub : subStill;
-    const W = src.videoWidth || src.naturalWidth, H = src.videoHeight || src.naturalHeight;
-    if (!W) return;
-    paint(t.bctx, t.back, src, t.c * W / 3, t.r * H / 3, W / 3, H / 3);
+    const r = (i / 3) | 0, c = i % 3;
+    try { ctx.drawImage(src, c * W / 3, r * H / 3, W / 3, H / 3, 0, 0, cv.width, cv.height); } catch (_) { /* not decodable yet */ }
   };
 
-  const STATES = [[0, 'ASSEMBLED'], [.07, 'SEPARATING'], [.3, 'EXPLODED · 9 SUBSCENES'], [.62, 'REASSEMBLING'], [.9, 'LOCKED']];
-  let lastState = '';
+  let visible = false, raf = 0, lastState = '', cutTimer = 0;
+  const showTitle = (on) => {
+    clearTimeout(cutTimer);
+    if (on) {
+      sec.classList.add('xv-cutting');                                    // a 2-frame flash, then the card
+      cutTimer = setTimeout(() => { sec.classList.remove('xv-cutting'); sec.classList.add('xv-cut'); title.removeAttribute('aria-hidden'); }, CUT_FLASH_MS);
+    } else { sec.classList.remove('xv-cutting', 'xv-cut'); title.setAttribute('aria-hidden', 'true'); }
+  };
+  const ctl = createController(master, {
+    hold: (t) => { sec.dataset.xvHold = t.toFixed(3); },
+    resume: (from, now) => { sec.dataset.xvResume = now.toFixed(3); sec.dataset.xvResumeFrom = from.toFixed(3); },
+    cut: () => showTitle(true), uncut: () => showTitle(false),
+  });
 
-  let running = false, raf = 0;
-  const tick = (now) => {
+  const tick = () => {
     raf = 0;
-    if (!running) return;
-    const vh = innerHeight, rect = sec.getBoundingClientRect();
-    const p = clamp(-rect.top / Math.max(1, rect.height - vh));
-    const time = now / 1000;
-    px += (tpx - px) * .08; py += (tpy - py) * .08;
+    if (!visible) return;
+    const rect = sec.getBoundingClientRect();
+    const p = clamp(-rect.top / Math.max(1, rect.height - innerHeight));
+    const s = ctl.update(p, true);
 
-    // e: how far apart the tiles are. Out between 6% and 30% of the section, back between 68% and 90%.
-    const e = ss(.06, .3, p) * (1 - ss(.68, .9, p));
-    const lift = Math.sin(Math.PI * e);                      // tilt is strongest mid-flight
+    const split = p >= SPLIT_START && p < REASSEMBLE_END;
+    if (split && sub.paused) { sub.preload = 'auto'; sub.play().catch(() => {}); }
+    else if (!split && !sub.paused) sub.pause();
+
+    const e = spread(p);
     set(frame, '--e', e.toFixed(4));
-    frame.style.transform = `rotateX(${(e * 14 - py * 10).toFixed(2)}deg) rotateY(${(-e * 18 + px * 14).toFixed(2)}deg) scale(${(1 - e * .2).toFixed(4)})`;
-
-    tiles.forEach((t) => {
-      const dx = t.c - 1, dy = t.r - 1, dist = Math.abs(dx) + Math.abs(dy);
-      const fin = ss(.2 + t.rank * .022, .34 + t.rank * .022, p);
-      const fout = ss(.6 + (8 - t.rank) * .01, .72 + (8 - t.rank) * .01, p);
-      const f = fin * (1 - fout);                                       // 0 = master slice, 1 = subscene
-      const float = Math.sin(time * .9 + t.rank * 1.7) * 10 * e;
-      const x = dx * tw * .3 * e + dx * 40 * lift;
-      const y = dy * th * .34 * e + dy * 30 * lift + float;
-      const z = (dist === 0 ? 220 : 60 - dist * 110) * e;
-      const rx = (-dy * 12 * e) + dy * 20 * lift * (1 - e);
-      const ry = (dx * 14 * e) + 180 * f;
-      const rz = (dx * dy) * 4 * lift;
-      t.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg)`;
-      set(t.el, '--f', f.toFixed(3));
-      // paint only the faces that can be seen this frame
-      if (f < .6) paintFront(t);
-      if (f > .4) paintBack(t);
+    frame.style.transform = `scale(${(1 - e * GAP * 2).toFixed(4)})`;     // the grid keeps the frame's footprint
+    const fresh = !master.paused || master.seeking;
+    const persp = Math.round(fw * 1.4);                                   // same lens for every tile
+    const isWhole = e < 1e-4 && (p < FLIP_IN[0] || p >= SPIN_END);
+    if (isWhole !== sec.classList.contains('xv-whole-on')) { sec.classList.toggle('xv-whole-on', isWhole); wDirty = true; tiles.forEach((t) => { t.fDirty = true; }); }
+    if (isWhole) {
+      if (!s.cut && (fresh || wDirty || !ready(master))) {
+        const src = ready(master) ? master : masterStill, W = src.videoWidth || src.naturalWidth, H = src.videoHeight || src.naturalHeight;
+        if (W) { try { wctx.drawImage(src, 0, 0, W, H, 0, 0, whole.width, whole.height); wDirty = !ready(master); } catch (_) { /* not decodable yet */ } }
+      }
+    } else tiles.forEach((t) => {
+      const st = tileState(p, t.i, fw);
+      t.el.style.transform = `translate3d(${st.x.toFixed(2)}px, ${st.y.toFixed(2)}px, 0) perspective(${persp}px) rotateY(${st.rotateY.toFixed(2)}deg)`;
+      const cos = Math.cos(st.rotateY * Math.PI / 180);
+      set(t.el, '--b', clamp(-cos * 2).toFixed(3));                       // how much the back faces us (labels)
+      // paint only faces that can be seen this frame; a paused master only needs one repaint
+      if (cos > -0.05 && !s.cut && (fresh || t.fDirty || !ready(master))) { paint(t.fctx, t.front, ready(master) ? master : masterStill, t.i); t.fDirty = !ready(master); }
+      if (cos < 0.05) { paint(t.bctx, t.back, ready(sub) ? sub : subStill, t.i); }
+      if (cos <= -0.05) t.fDirty = true;
     });
 
-    // seams crack open just before it splits, and flash as it locks back together
-    const seam = ss(.015, .06, p) * (1 - ss(.08, .13, p)) + ss(.87, .9, p) * (1 - ss(.91, .97, p));
+    const seam = ss(SPLIT_START - .03, SPLIT_START, p) * (1 - ss(SPLIT_START + .02, SPLIT_START + .06, p));
     set(sec, '--seam', seam.toFixed(3));
-    set(sec, '--ca', (1 - ss(.04, .14, p)).toFixed(3));      // first headline
-    set(sec, '--cb', (ss(.9, .96, p)).toFixed(3));           // closing headline
+    set(sec, '--ca', (1 - ss(SPLIT_START - .02, SPLIT_START + .08, p)).toFixed(3));
+    set(sec, '--cb', (ss(REASSEMBLE_END - .04, REASSEMBLE_END, p) * (s.cut ? 0 : 1)).toFixed(3));
     meter.style.transform = `scaleX(${p.toFixed(4)})`;
-    let st = STATES[0][1]; STATES.forEach(([at, s]) => { if (p >= at) st = s; });
-    if (st !== lastState) { stateEl.textContent = st; lastState = st; }
+    if (s.phase !== lastState) { stateEl.textContent = s.phase; lastState = s.phase; }
 
     raf = requestAnimationFrame(tick);
   };
 
-  // only play and paint while the section is on screen
+  // only load, play and paint while the section is near the screen
   new IntersectionObserver(([en]) => {
-    running = en.isIntersecting;
-    if (running) {
-      [master, sub].forEach((v) => { v.preload = 'auto'; v.play().catch(() => {}); });
+    visible = en.isIntersecting;
+    if (visible) {
+      master.preload = 'auto';
       if (!raf) raf = requestAnimationFrame(tick);
     } else {
-      [master, sub].forEach((v) => v.pause());
+      master.pause(); sub.pause();
     }
   }, { rootMargin: '200px 0px' }).observe(sec);
 })();

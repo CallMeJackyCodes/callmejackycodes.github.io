@@ -15,5 +15,8 @@ is modelled or generated for this site. The PBR textures in `tex/` are procedura
 | three.js and add-ons (`vendor/three.module.js`, `vendor/addons.js`) | renderer | three.js authors | MIT |
 | three-gpu-pathtracer, three-mesh-bvh (`vendor/pathtracer.js`) | Path trace mode | Garrett Johnson | MIT |
 
+The three game posters on the window wall (Subnautica, Genshin Impact, Elden Ring; `js/posters.js`) are original fan posters
+drawn for this site in code. They are not official art and use no official artwork or logos; the game names are trademarks of their owners.
+
 Models were re-exported with glTF-Transform (textures resized to 1024 px, no compression extensions, so the page's
 Content-Security-Policy can stay strict).
