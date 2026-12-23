@@ -68,6 +68,10 @@ a:hover > .arw, a:focus-visible > .arw { animation: arwGo 520ms var(--e-out) bot
    node: one small amber point anchoring the start (the single accent); glint: a soft light gliding along every ~7 s */
 .h-xl { position: relative; }
 .hud-rule { position: absolute; left: 0; bottom: -.22em; width: min(4.2em, 72%); height: 9px; pointer-events: none; }
+/* in Research the rule tracks the topic list (motion.js): positioned by transform, width follows the topic under it */
+.topic-track-on { position: relative; }
+.hud-rule.topic-rule { top: 0; bottom: auto; width: var(--track-w, 4em); will-change: transform; }
+.hud-rule.topic-rule .hud-line { transition: transform 1100ms cubic-bezier(.16, 1, .3, 1) 120ms; }
 .hud-rule i { position: absolute; display: block; }
 .hud-line { left: 0; right: 0; top: 0; height: 1px; transform-origin: left; transform: scaleX(0);
   background: linear-gradient(90deg, rgba(168, 228, 255, .95), rgba(111, 217, 189, .7) 45%, rgba(111, 217, 189, 0)); }

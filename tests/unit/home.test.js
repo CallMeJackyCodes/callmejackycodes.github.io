@@ -52,6 +52,12 @@ describe('motion.js (animation principles)', () => {
     fireAllObservers(true);
     expect(document.querySelector('.h-xl.rule-in')).toBeTruthy();
   });
+  it('the Research heading rule moves into the topic list to track it while scrolling', () => {
+    boot('assets/site.js', 'assets/motion.js');
+    const rule = document.querySelector('[data-topics] > .hud-rule.topic-rule');
+    expect(rule).toBeTruthy();
+    expect(document.querySelector('#research .h-xl .hud-rule')).toBeNull();
+  });
   it('staggers groups: each child gets an index (staggering)', () => {
     boot('assets/site.js', 'assets/motion.js');
     const g = document.querySelector('[data-clips].stg');

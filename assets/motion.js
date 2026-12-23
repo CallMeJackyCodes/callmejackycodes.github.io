@@ -121,6 +121,41 @@
   }), { threshold: 0.6 });
   lines.forEach((h) => lio.observe(h));
 
+  // ---- Research: the heading's rule leaves the heading and tracks the topic list as you scroll ---------------------------------------
+  // It follows the middle of the screen down the list, sitting under the topic being read and blending its width between
+  // neighbouring topics (continuous, eased), so it moves with every scroll rather than jumping word to word.
+  const topicList = $('[data-topics]'), researchRule = topicList && $('#research .h-xl .hud-rule');
+  if (topicList && researchRule) {
+    const items = [...topicList.children];
+    topicList.classList.add('topic-track-on');
+    researchRule.classList.add('topic-rule'); topicList.append(researchRule);
+    const range = document.createRange();
+    const textBox = (li) => {                                 // the words' own box; the item's box where ranges can't be measured
+      if (typeof range.getBoundingClientRect !== 'function') return li.getBoundingClientRect();
+      range.selectNodeContents(li); return range.getBoundingClientRect();
+    };
+    let cy = null, cx = 0, cw = 0, raf = 0;
+    const SMOOTH = 0.16;                                        // share of the remaining distance covered per frame
+    const tick = () => {
+      raf = 0;
+      const L = topicList.getBoundingClientRect(), mid = innerHeight * 0.5;
+      const stops = items.map((li) => { const r = textBox(li); return { y: r.bottom - L.top - r.height * 0.06, x: r.left - L.left, w: r.width }; });
+      const want = Math.min(stops[stops.length - 1].y, Math.max(stops[0].y, mid - L.top + 18));
+      let i = 0; while (i < stops.length - 2 && want > stops[i + 1].y) i++;
+      const a = stops[i], b = stops[i + 1] || a, f = b.y === a.y ? 0 : Math.min(1, Math.max(0, (want - a.y) / (b.y - a.y)));
+      const ty = want, tx = a.x + (b.x - a.x) * f, tw = a.w + (b.w - a.w) * f;
+      if (cy === null) { cy = ty; cx = tx; cw = tw; }
+      cy += (ty - cy) * SMOOTH; cx += (tx - cx) * SMOOTH; cw += (tw - cw) * SMOOTH;
+      researchRule.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
+      researchRule.style.setProperty('--track-w', `${cw.toFixed(1)}px`);
+      if (Math.abs(ty - cy) + Math.abs(tw - cw) + Math.abs(tx - cx) > 0.3) raf = requestAnimationFrame(tick);
+    };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    addEventListener('scroll', kick, { passive: true }); addEventListener('resize', kick);
+    new IntersectionObserver(([e]) => { if (e.isIntersecting) { topicList.classList.add('rule-in'); kick(); } }, { threshold: 0.1 }).observe(topicList);
+    kick();
+  }
+
   // ---- Lightbox: origin awareness, arcs, exaggeration, staging, rubber banding, uninterruptible zoom ----------------------------------------
   const lb = $('[data-lightbox]');
   if (!lb) return;
